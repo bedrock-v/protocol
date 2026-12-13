@@ -62,7 +62,7 @@ pub fn (t SerializedAbilitiesData) encode(mut w serializer.Writer) {
 	w.le_i64(t.target_player_raw_id)
 	w.u8(t.player_permissions)
 	t.command_permissions.encode(mut w)
-	w.u8(u8(t.layers.len))
+	w.write_varuint32(u32(t.layers.len))
 	for e in t.layers {
 		e.encode(mut w)
 	}
@@ -72,7 +72,7 @@ pub fn SerializedAbilitiesData.decode(mut r serializer.Reader) !SerializedAbilit
 	raw := r.le_i64()!
 	pp := r.u8()!
 	cp := enums.CommandPermissionLevel.decode(mut r)!
-	count := int(r.u8()!)
+	count := r.read_count()!
 	mut items := []SerializedLayer{cap: serializer.prealloc(count)}
 	for _ in 0 .. count {
 		items << SerializedLayer.decode(mut r)!

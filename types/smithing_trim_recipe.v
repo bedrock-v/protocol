@@ -9,7 +9,7 @@ pub mut:
 	base_ingredient     CraftingRecipeIngredient
 	addition_ingredient CraftingRecipeIngredient
 	tag                 string
-	network_id          i32
+	network_id          u32
 }
 
 pub fn (t SmithingTrimRecipe) encode(mut w serializer.Writer) {
@@ -18,7 +18,7 @@ pub fn (t SmithingTrimRecipe) encode(mut w serializer.Writer) {
 	t.base_ingredient.encode(mut w)
 	t.addition_ingredient.encode(mut w)
 	w.write_string(t.tag)
-	w.write_varint32(t.network_id)
+	w.write_varuint32(t.network_id)
 }
 
 pub fn SmithingTrimRecipe.decode(mut r serializer.Reader) !SmithingTrimRecipe {
@@ -28,6 +28,6 @@ pub fn SmithingTrimRecipe.decode(mut r serializer.Reader) !SmithingTrimRecipe {
 		base_ingredient:     CraftingRecipeIngredient.decode(mut r)!
 		addition_ingredient: CraftingRecipeIngredient.decode(mut r)!
 		tag:                 r.read_string()!
-		network_id:          r.read_varint32()!
+		network_id:          r.read_varuint32()!
 	}
 }

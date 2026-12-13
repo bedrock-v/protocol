@@ -37,10 +37,14 @@ pub enum CameraSplineEaseType as i32 {
 	in_out_elastic = 31
 }
 
+// Written as the member's name, such as in_quad.
 pub fn (e CameraSplineEaseType) encode(mut w serializer.Writer) {
-	w.le_i32(i32(e))
+	w.write_string(e.str())
 }
 
 pub fn CameraSplineEaseType.decode(mut r serializer.Reader) !CameraSplineEaseType {
-	return unsafe { CameraSplineEaseType(r.le_i32()!) }
+	name := r.read_string()!
+	return CameraSplineEaseType.from_string(name) or {
+		return error('unknown CameraSplineEaseType ${name}')
+	}
 }

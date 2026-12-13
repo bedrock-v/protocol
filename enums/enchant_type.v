@@ -41,8 +41,12 @@ pub enum EnchantType as i8 {
 	crossbow_quick_charge = 35
 	soul_speed            = 36
 	swift_sneak           = 37
-	num_enchantments      = 38
-	invalid_enchantment   = 39
+	wind_burst            = 38
+	density               = 39
+	breach                = 40
+	lunge                 = 41
+	num_enchantments      = 42
+	invalid_enchantment   = 43
 }
 
 pub fn (e EnchantType) encode(mut w serializer.Writer) {

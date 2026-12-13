@@ -19,40 +19,45 @@ pub mut:
 
 pub type RequestAbilityType = RequestAbilityBool | RequestAbilityFloat | RequestAbilityUnset
 
+// The wire always holds the type, a bool and a float; the variant decides which one is meant.
 pub fn (t RequestAbilityType) encode(mut w serializer.Writer) {
 	match t {
 		RequestAbilityUnset {
-			w.i8(0)
+			w.u8(0)
+			w.bool(false)
+			w.le_f32(0)
 		}
 		RequestAbilityBool {
-			w.i8(1)
+			w.u8(1)
 			w.bool(t.variable_value)
 			w.le_f32(t.default_value)
 		}
 		RequestAbilityFloat {
-			w.i8(2)
-			w.le_f32(t.variable_value)
+			w.u8(2)
 			w.bool(t.default_value)
+			w.le_f32(t.variable_value)
 		}
 	}
 }
 
 pub fn RequestAbilityType.decode(mut r serializer.Reader) !RequestAbilityType {
-	d := r.i8()!
+	d := r.u8()!
+	b := r.bool()!
+	f := r.le_f32()!
 	match d {
 		0 {
 			return RequestAbilityUnset{}
 		}
 		1 {
 			return RequestAbilityBool{
-				variable_value: r.bool()!
-				default_value:  r.le_f32()!
+				variable_value: b
+				default_value:  f
 			}
 		}
 		2 {
 			return RequestAbilityFloat{
-				variable_value: r.le_f32()!
-				default_value:  r.bool()!
+				variable_value: f
+				default_value:  b
 			}
 		}
 		else {

@@ -10,7 +10,7 @@ pub mut:
 	addition_ingredient CraftingRecipeIngredient
 	result              NetworkItemInstanceDescriptor
 	tag                 string
-	network_id          i32
+	network_id          u32
 }
 
 pub fn (t SmithingTransformRecipe) encode(mut w serializer.Writer) {
@@ -20,7 +20,7 @@ pub fn (t SmithingTransformRecipe) encode(mut w serializer.Writer) {
 	t.addition_ingredient.encode(mut w)
 	t.result.encode(mut w)
 	w.write_string(t.tag)
-	w.write_varint32(t.network_id)
+	w.write_varuint32(t.network_id)
 }
 
 pub fn SmithingTransformRecipe.decode(mut r serializer.Reader) !SmithingTransformRecipe {
@@ -31,6 +31,6 @@ pub fn SmithingTransformRecipe.decode(mut r serializer.Reader) !SmithingTransfor
 		addition_ingredient: CraftingRecipeIngredient.decode(mut r)!
 		result:              NetworkItemInstanceDescriptor.decode(mut r)!
 		tag:                 r.read_string()!
-		network_id:          r.read_varint32()!
+		network_id:          r.read_varuint32()!
 	}
 }

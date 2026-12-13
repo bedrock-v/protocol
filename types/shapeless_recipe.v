@@ -11,7 +11,7 @@ pub mut:
 	recipe_tag            string
 	priority              i32
 	unlocking_requirement ?RecipeUnlockingRequirement
-	network_id            i32
+	network_id            u32
 }
 
 pub fn (t ShapelessRecipe) encode(mut w serializer.Writer) {
@@ -33,7 +33,7 @@ pub fn (t ShapelessRecipe) encode(mut w serializer.Writer) {
 	} else {
 		w.bool(false)
 	}
-	w.write_varint32(t.network_id)
+	w.write_varuint32(t.network_id)
 }
 
 pub fn ShapelessRecipe.decode(mut r serializer.Reader) !ShapelessRecipe {
@@ -59,6 +59,6 @@ pub fn ShapelessRecipe.decode(mut r serializer.Reader) !ShapelessRecipe {
 	if r.bool()! {
 		t.unlocking_requirement = RecipeUnlockingRequirement.decode(mut r)!
 	}
-	t.network_id = r.read_varint32()!
+	t.network_id = r.read_varuint32()!
 	return t
 }

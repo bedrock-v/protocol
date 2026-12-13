@@ -50,22 +50,17 @@ pub fn RotationOption.decode(mut r serializer.Reader) !RotationOption {
 pub struct CameraSplineInstruction {
 pub mut:
 	total_time          f32
-	spline_type         ?enums.CameraSplineType
+	spline_type         enums.CameraSplineType
 	curve               [][3]f32
 	progress_key_frames []ProgressKeyFrame
 	rotation_option     []RotationOption
-	spline_identifier   ?string
-	load_from_json      ?bool
+	spline_identifier   string
+	load_from_json      bool
 }
 
 pub fn (t CameraSplineInstruction) encode(mut w serializer.Writer) {
 	w.le_f32(t.total_time)
-	if v := t.spline_type {
-		w.bool(true)
-		v.encode(mut w)
-	} else {
-		w.bool(false)
-	}
+	t.spline_type.encode(mut w)
 	w.write_varuint32(u32(t.curve.len))
 	for e in t.curve {
 		w.le_f32(e[0])
@@ -80,26 +75,14 @@ pub fn (t CameraSplineInstruction) encode(mut w serializer.Writer) {
 	for e in t.rotation_option {
 		e.encode(mut w)
 	}
-	if v := t.spline_identifier {
-		w.bool(true)
-		w.write_string(v)
-	} else {
-		w.bool(false)
-	}
-	if v := t.load_from_json {
-		w.bool(true)
-		w.bool(v)
-	} else {
-		w.bool(false)
-	}
+	w.write_string(t.spline_identifier)
+	w.bool(t.load_from_json)
 }
 
 pub fn CameraSplineInstruction.decode(mut r serializer.Reader) !CameraSplineInstruction {
 	mut t := CameraSplineInstruction{}
 	t.total_time = r.le_f32()!
-	if r.bool()! {
-		t.spline_type = enums.CameraSplineType.decode(mut r)!
-	}
+	t.spline_type = enums.CameraSplineType.decode(mut r)!
 	curve_count := r.read_count()!
 	t.curve = [][3]f32{cap: serializer.prealloc(curve_count)}
 	for _ in 0 .. curve_count {
@@ -115,11 +98,7 @@ pub fn CameraSplineInstruction.decode(mut r serializer.Reader) !CameraSplineInst
 	for _ in 0 .. rotation_count {
 		t.rotation_option << RotationOption.decode(mut r)!
 	}
-	if r.bool()! {
-		t.spline_identifier = r.read_string()!
-	}
-	if r.bool()! {
-		t.load_from_json = r.bool()!
-	}
+	t.spline_identifier = r.read_string()!
+	t.load_from_json = r.bool()!
 	return t
 }

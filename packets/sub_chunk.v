@@ -26,9 +26,9 @@ pub mut:
 	sub_chunk_request_result    SubChunkRequestResult
 	serialized_sub_chunk        ?[]u8
 	height_map_data_type        HeightMapDataType
-	height_map_data             [272]i8
+	height_map_data             [256]i8
 	render_height_map_data_type HeightMapDataType
-	render_height_map_data      [272]i8
+	render_height_map_data      [256]i8
 	blob_id                     ?u64
 }
 
@@ -63,13 +63,13 @@ pub fn SubChunkDataEntry.decode(mut r serializer.Reader) !SubChunkDataEntry {
 	}
 	height_map_data_type := unsafe { HeightMapDataType(r.i8()!) }
 	has_height_map := r.bool()!
-	height_map_data_raw := if has_height_map { decode_height_map(mut r)! } else { [272]i8{} }
+	height_map_data_raw := if has_height_map { decode_height_map(mut r)! } else { [256]i8{} }
 	render_height_map_data_type := unsafe { HeightMapDataType(r.i8()!) }
 	has_render_height_map := r.bool()!
 	render_height_map_data_raw := if has_render_height_map {
 		decode_height_map(mut r)!
 	} else {
-		[272]i8{}
+		[256]i8{}
 	}
 	mut blob_id := ?u64(none)
 	if r.bool()! {
@@ -87,19 +87,30 @@ pub fn SubChunkDataEntry.decode(mut r serializer.Reader) !SubChunkDataEntry {
 	}
 }
 
-fn encode_opt_height_map(mut w serializer.Writer, present bool, data [272]i8) {
+// A height map is 16 rows of 16 heights, stored row after row and each row is
+// written as a counted list.
+fn encode_opt_height_map(mut w serializer.Writer, present bool, data [256]i8) {
 	w.bool(present)
 	if present {
-		for v in data {
-			w.i8(v)
+		for row in 0 .. 16 {
+			w.write_varuint32(16)
+			for i in 0 .. 16 {
+				w.i8(data[row * 16 + i])
+			}
 		}
 	}
 }
 
-fn decode_height_map(mut r serializer.Reader) ![272]i8 {
-	mut data := [272]i8{}
-	for i in 0 .. 272 {
-		data[i] = r.i8()!
+fn decode_height_map(mut r serializer.Reader) ![256]i8 {
+	mut data := [256]i8{}
+	for row in 0 .. 16 {
+		count := r.read_varuint32()!
+		if count != 16 {
+			return error('height map row holds ${count} heights, want 16')
+		}
+		for i in 0 .. 16 {
+			data[row * 16 + i] = r.i8()!
+		}
 	}
 	return data
 }

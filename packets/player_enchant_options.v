@@ -5,14 +5,14 @@ import protocol.types
 
 pub struct OptionsEntry {
 pub mut:
-	cost           u32
+	cost           u8
 	enchants       types.ItemEnchants
 	enchant_name   string
 	enchant_net_id u32
 }
 
 pub fn (e OptionsEntry) encode(mut w serializer.Writer) {
-	w.write_varuint32(e.cost)
+	w.u8(e.cost)
 	e.enchants.encode(mut w)
 	w.write_string(e.enchant_name)
 	w.write_varuint32(e.enchant_net_id)
@@ -20,7 +20,7 @@ pub fn (e OptionsEntry) encode(mut w serializer.Writer) {
 
 pub fn OptionsEntry.decode(mut r serializer.Reader) !OptionsEntry {
 	return OptionsEntry{
-		cost:           r.read_varuint32()!
+		cost:           r.u8()!
 		enchants:       types.ItemEnchants.decode(mut r)!
 		enchant_name:   r.read_string()!
 		enchant_net_id: r.read_varuint32()!

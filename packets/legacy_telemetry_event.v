@@ -13,12 +13,12 @@ pub enum AgentResult as i32 {
 
 pub struct LegacyEventAchievement {
 pub mut:
-	achievement_id i32
+	achievement_id u8
 }
 
 pub struct LegacyEventInteraction {
 pub mut:
-	interacted_entity_id      types.ActorRuntimeID
+	interacted_entity_id      types.ActorUniqueID
 	interaction_type          enums.InteractionType
 	interaction_actor_type    enums.ActorType
 	interaction_actor_variant i32
@@ -49,8 +49,8 @@ pub mut:
 pub struct LegacyEventCauldronUsed {
 pub mut:
 	contents_color u32
-	contents_type  i32
-	fill_level     i32
+	contents_type  i16
+	fill_level     i16
 }
 
 pub struct LegacyEventPlayerDied {
@@ -107,18 +107,18 @@ pub struct LegacyEventPetDiedObsolete {
 pub struct LegacyEventPOICauldronUsed {
 pub mut:
 	block_interaction_type enums.POIBlockInteractionType
-	item_id                i32
+	item_id                i16
 }
 
 pub struct LegacyEventComposterUsed {
 pub mut:
 	block_interaction_type enums.POIBlockInteractionType
-	item_id                i32
+	item_id                i16
 }
 
 pub struct LegacyEventBellUsed {
 pub mut:
-	item_id i32
+	item_id i16
 }
 
 pub struct LegacyEventActorDefinition {
@@ -279,18 +279,18 @@ pub fn (t LegacyTelemetryEventType) payload_type() u32 {
 		LegacyEventCodeBuilderRuntimeAction { u32(18) }
 		LegacyEventCodeBuilderScoreboard { u32(19) }
 		LegacyEventItemUsed { u32(20) }
-		else { u32(0) }
+		else { u32(21) }
 	}
 }
 
 pub fn (t LegacyTelemetryEventType) encode_payload(mut w serializer.Writer) {
 	match t {
 		LegacyEventAchievement {
-			w.write_varint32(t.achievement_id)
+			w.u8(t.achievement_id)
 		}
 		LegacyEventInteraction {
 			t.interacted_entity_id.encode(mut w)
-			t.interaction_type.encode(mut w)
+			w.u8(u8(t.interaction_type))
 			t.interaction_actor_type.encode(mut w)
 			w.write_varint32(t.interaction_actor_variant)
 			w.i8(t.interaction_actor_color)
@@ -312,8 +312,8 @@ pub fn (t LegacyTelemetryEventType) encode_payload(mut w serializer.Writer) {
 		}
 		LegacyEventCauldronUsed {
 			w.write_varuint32(t.contents_color)
-			w.write_varint32(t.contents_type)
-			w.write_varint32(t.fill_level)
+			w.le_i16(t.contents_type)
+			w.le_i16(t.fill_level)
 		}
 		LegacyEventPlayerDied {
 			w.write_varint32(t.instigator_actor_id)
@@ -349,15 +349,15 @@ pub fn (t LegacyTelemetryEventType) encode_payload(mut w serializer.Writer) {
 		}
 		LegacyEventPetDiedObsolete {}
 		LegacyEventPOICauldronUsed {
-			t.block_interaction_type.encode(mut w)
-			w.write_varint32(t.item_id)
+			w.u8(u8(t.block_interaction_type))
+			w.le_i16(t.item_id)
 		}
 		LegacyEventComposterUsed {
-			t.block_interaction_type.encode(mut w)
-			w.write_varint32(t.item_id)
+			w.u8(u8(t.block_interaction_type))
+			w.le_i16(t.item_id)
 		}
 		LegacyEventBellUsed {
-			w.write_varint32(t.item_id)
+			w.le_i16(t.item_id)
 		}
 		LegacyEventActorDefinition {
 			w.write_string(t.event_name)
@@ -403,13 +403,13 @@ pub fn LegacyTelemetryEventType.decode_payload(id i32, mut r serializer.Reader) 
 	match id {
 		0 {
 			return LegacyEventAchievement{
-				achievement_id: r.read_varint32()!
+				achievement_id: r.u8()!
 			}
 		}
 		1 {
 			return LegacyEventInteraction{
-				interacted_entity_id:      types.ActorRuntimeID.decode(mut r)!
-				interaction_type:          enums.InteractionType.decode(mut r)!
+				interacted_entity_id:      types.ActorUniqueID.decode(mut r)!
+				interaction_type:          unsafe { enums.InteractionType(r.u8()!) }
 				interaction_actor_type:    enums.ActorType.decode(mut r)!
 				interaction_actor_variant: r.read_varint32()!
 				interaction_actor_color:   r.i8()!
@@ -439,8 +439,8 @@ pub fn LegacyTelemetryEventType.decode_payload(id i32, mut r serializer.Reader) 
 		5 {
 			return LegacyEventCauldronUsed{
 				contents_color: r.read_varuint32()!
-				contents_type:  r.read_varint32()!
-				fill_level:     r.read_varint32()!
+				contents_type:  r.le_i16()!
+				fill_level:     r.le_i16()!
 			}
 		}
 		6 {
@@ -496,19 +496,19 @@ pub fn LegacyTelemetryEventType.decode_payload(id i32, mut r serializer.Reader) 
 		}
 		15 {
 			return LegacyEventPOICauldronUsed{
-				block_interaction_type: enums.POIBlockInteractionType.decode(mut r)!
-				item_id:                r.read_varint32()!
+				block_interaction_type: unsafe { enums.POIBlockInteractionType(r.u8()!) }
+				item_id:                r.le_i16()!
 			}
 		}
 		16 {
 			return LegacyEventComposterUsed{
-				block_interaction_type: enums.POIBlockInteractionType.decode(mut r)!
-				item_id:                r.read_varint32()!
+				block_interaction_type: unsafe { enums.POIBlockInteractionType(r.u8()!) }
+				item_id:                r.le_i16()!
 			}
 		}
 		17 {
 			return LegacyEventBellUsed{
-				item_id: r.read_varint32()!
+				item_id: r.le_i16()!
 			}
 		}
 		18 {

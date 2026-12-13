@@ -20,9 +20,9 @@ pub mut:
 	synced_properties  types.PropertySyncData
 	abilities_data     types.SerializedAbilitiesData
 	actor_links        []types.ActorLink
+	passenger_of_block ?types.PassengerOfBlockArguments
 	device_id          string
 	build_platform     enums.BuildPlatform
-	passenger_of_block ?types.PassengerOfBlockArguments
 }
 
 pub fn (p &AddPlayerPacket) pid() u16 {
@@ -63,14 +63,14 @@ pub fn (p &AddPlayerPacket) encode_payload(mut w serializer.Writer) {
 	for e in p.actor_links {
 		e.encode(mut w)
 	}
-	w.write_string(p.device_id)
-	p.build_platform.encode(mut w)
 	if v := p.passenger_of_block {
 		w.bool(true)
 		v.encode(mut w)
 	} else {
 		w.bool(false)
 	}
+	w.write_string(p.device_id)
+	p.build_platform.encode(mut w)
 }
 
 pub fn (mut p AddPlayerPacket) decode_payload(mut r serializer.Reader) ! {
@@ -100,9 +100,9 @@ pub fn (mut p AddPlayerPacket) decode_payload(mut r serializer.Reader) ! {
 			p.actor_links << types.ActorLink.decode(mut r)!
 		}
 	}
-	p.device_id = r.read_string()!
-	p.build_platform = enums.BuildPlatform.decode(mut r)!
 	if r.bool()! {
 		p.passenger_of_block = types.PassengerOfBlockArguments.decode(mut r)!
 	}
+	p.device_id = r.read_string()!
+	p.build_platform = enums.BuildPlatform.decode(mut r)!
 }

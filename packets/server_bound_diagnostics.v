@@ -147,8 +147,8 @@ pub mut:
 	entity        string
 	ns_time       i64
 	total_percent u8
-	position      [3]f32
-	dimension     string
+	position      ?[3]f32
+	dimension     ?string
 }
 
 pub fn (e EntityDiagnosticTimingInfo) encode(mut w serializer.Writer) {
@@ -156,21 +156,36 @@ pub fn (e EntityDiagnosticTimingInfo) encode(mut w serializer.Writer) {
 	w.write_string(e.entity)
 	w.le_i64(e.ns_time)
 	w.u8(e.total_percent)
-	w.le_f32(e.position[0])
-	w.le_f32(e.position[1])
-	w.le_f32(e.position[2])
-	w.write_string(e.dimension)
+	if v := e.position {
+		w.bool(true)
+		w.le_f32(v[0])
+		w.le_f32(v[1])
+		w.le_f32(v[2])
+	} else {
+		w.bool(false)
+	}
+	if v := e.dimension {
+		w.bool(true)
+		w.write_string(v)
+	} else {
+		w.bool(false)
+	}
 }
 
 pub fn EntityDiagnosticTimingInfo.decode(mut r serializer.Reader) !EntityDiagnosticTimingInfo {
-	return EntityDiagnosticTimingInfo{
+	mut e := EntityDiagnosticTimingInfo{
 		display_name:  r.read_string()!
 		entity:        r.read_string()!
 		ns_time:       r.le_i64()!
 		total_percent: r.u8()!
-		position:      [r.le_f32()!, r.le_f32()!, r.le_f32()!]!
-		dimension:     r.read_string()!
 	}
+	if r.bool()! {
+		e.position = [r.le_f32()!, r.le_f32()!, r.le_f32()!]!
+	}
+	if r.bool()! {
+		e.dimension = r.read_string()!
+	}
+	return e
 }
 
 pub struct SystemDiagnosticTimingInfo {
@@ -256,7 +271,7 @@ pub mut:
 	memory_category_values       []MemoryCategoryCounter
 	entity_diagnostics           []EntityDiagnosticTimingInfo
 	system_diagnostics           []SystemDiagnosticTimingInfo
-	system_categories            []SystemCategory
+	system_categories            ?[]SystemCategory
 	whisker_scopes               []WhiskerScopeDataSummary
 }
 
@@ -294,9 +309,14 @@ pub fn (p &ServerBoundDiagnosticsPacket) encode_payload(mut w serializer.Writer)
 	for e in p.system_diagnostics {
 		e.encode(mut w)
 	}
-	w.write_varuint32(u32(p.system_categories.len))
-	for e in p.system_categories {
-		e.encode(mut w)
+	if categories := p.system_categories {
+		w.bool(true)
+		w.write_varuint32(u32(categories.len))
+		for e in categories {
+			e.encode(mut w)
+		}
+	} else {
+		w.bool(false)
 	}
 	w.write_varuint32(u32(p.whisker_scopes.len))
 	for e in p.whisker_scopes {
@@ -335,12 +355,13 @@ pub fn (mut p ServerBoundDiagnosticsPacket) decode_payload(mut r serializer.Read
 			p.system_diagnostics << SystemDiagnosticTimingInfo.decode(mut r)!
 		}
 	}
-	{
+	if r.bool()! {
 		count := r.read_count()!
-		p.system_categories = []SystemCategory{cap: serializer.prealloc(count)}
+		mut categories := []SystemCategory{cap: serializer.prealloc(count)}
 		for _ in 0 .. count {
-			p.system_categories << SystemCategory.decode(mut r)!
+			categories << SystemCategory.decode(mut r)!
 		}
+		p.system_categories = categories
 	}
 	{
 		count := r.read_count()!

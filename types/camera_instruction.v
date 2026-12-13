@@ -206,7 +206,7 @@ pub fn (t TargetInstruction) encode(mut w serializer.Writer) {
 	} else {
 		w.bool(false)
 	}
-	t.actor_unique_id.encode(mut w)
+	w.le_i64(t.actor_unique_id.value)
 }
 
 pub fn TargetInstruction.decode(mut r serializer.Reader) !TargetInstruction {
@@ -214,7 +214,9 @@ pub fn TargetInstruction.decode(mut r serializer.Reader) !TargetInstruction {
 	if r.bool()! {
 		t.target_center_offset = [r.le_f32()!, r.le_f32()!, r.le_f32()!]!
 	}
-	t.actor_unique_id = ActorUniqueID.decode(mut r)!
+	t.actor_unique_id = ActorUniqueID{
+		value: r.le_i64()!
+	}
 	return t
 }
 
@@ -222,7 +224,7 @@ pub struct FieldOfViewInstruction {
 pub mut:
 	field_of_view f32
 	ease_time     f32
-	ease_type     enums.EasingType
+	ease_type     enums.CameraSplineEaseType
 	clear         bool
 }
 
@@ -237,7 +239,7 @@ pub fn FieldOfViewInstruction.decode(mut r serializer.Reader) !FieldOfViewInstru
 	return FieldOfViewInstruction{
 		field_of_view: r.le_f32()!
 		ease_time:     r.le_f32()!
-		ease_type:     enums.EasingType.decode(mut r)!
+		ease_type:     enums.CameraSplineEaseType.decode(mut r)!
 		clear:         r.bool()!
 	}
 }

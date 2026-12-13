@@ -25,42 +25,57 @@ pub fn BlockProperty.decode(mut r serializer.Reader) !BlockProperty {
 
 pub struct GatheringJoinInfo {
 pub mut:
-	experience_id         string
-	experience_name       ?string
-	experience_world_id   string
+	experience_id         types.Uuid
+	experience_name       string
+	experience_world_id   ?types.Uuid
 	experience_world_name ?string
 	creator_id            string
-	unknown1              types.Uuid
-	unknown2              types.Uuid
-	server_id             string
+	target_id             ?types.Uuid
+	scenario_id           ?string
+	server_id             ?string
 }
 
 pub fn (t GatheringJoinInfo) encode(mut w serializer.Writer) {
-	w.write_string(t.experience_id)
-	encode_opt_string(mut w, t.experience_name)
-	w.write_string(t.experience_world_id)
+	t.experience_id.encode(mut w)
+	w.write_string(t.experience_name)
+	encode_opt_uuid(mut w, t.experience_world_id)
 	encode_opt_string(mut w, t.experience_world_name)
 	w.write_string(t.creator_id)
-	t.unknown1.encode(mut w)
-	t.unknown2.encode(mut w)
-	w.write_string(t.server_id)
+	encode_opt_uuid(mut w, t.target_id)
+	encode_opt_string(mut w, t.scenario_id)
+	encode_opt_string(mut w, t.server_id)
 }
 
 pub fn GatheringJoinInfo.decode(mut r serializer.Reader) !GatheringJoinInfo {
 	mut t := GatheringJoinInfo{}
-	t.experience_id = r.read_string()!
+	t.experience_id = types.Uuid.decode(mut r)!
+	t.experience_name = r.read_string()!
 	if r.bool()! {
-		t.experience_name = r.read_string()!
+		t.experience_world_id = types.Uuid.decode(mut r)!
 	}
-	t.experience_world_id = r.read_string()!
 	if r.bool()! {
 		t.experience_world_name = r.read_string()!
 	}
 	t.creator_id = r.read_string()!
-	t.unknown1 = types.Uuid.decode(mut r)!
-	t.unknown2 = types.Uuid.decode(mut r)!
-	t.server_id = r.read_string()!
+	if r.bool()! {
+		t.target_id = types.Uuid.decode(mut r)!
+	}
+	if r.bool()! {
+		t.scenario_id = r.read_string()!
+	}
+	if r.bool()! {
+		t.server_id = r.read_string()!
+	}
 	return t
+}
+
+fn encode_opt_uuid(mut w serializer.Writer, v ?types.Uuid) {
+	if id := v {
+		w.bool(true)
+		id.encode(mut w)
+	} else {
+		w.bool(false)
+	}
 }
 
 pub struct StoreEntryPointInfo {
@@ -201,8 +216,8 @@ pub mut:
 	network_permissions                   types.NetworkPermissions
 	server_join_information               ?ServerJoinInformation
 	server_id                             string
-	world_id                              string
 	scenario_id                           string
+	world_id                              string
 	owner_id                              string
 }
 
@@ -255,8 +270,8 @@ pub fn (p &StartGamePacket) encode_payload(mut w serializer.Writer) {
 		w.bool(false)
 	}
 	w.write_string(p.server_id)
-	w.write_string(p.world_id)
 	w.write_string(p.scenario_id)
+	w.write_string(p.world_id)
 	w.write_string(p.owner_id)
 }
 
@@ -294,7 +309,7 @@ pub fn (mut p StartGamePacket) decode_payload(mut r serializer.Reader) ! {
 		p.server_join_information = ServerJoinInformation.decode(mut r)!
 	}
 	p.server_id = r.read_string()!
-	p.world_id = r.read_string()!
 	p.scenario_id = r.read_string()!
+	p.world_id = r.read_string()!
 	p.owner_id = r.read_string()!
 }
