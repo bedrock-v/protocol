@@ -208,7 +208,7 @@ pub mut:
 	multiplayer_correlation_id            string
 	enable_item_stack_net_manager         bool
 	server_version                        string
-	player_property_data                  nbt.RootTag
+	player_property_data                  nbt.RootTag = nbt.RootTag{tag: nbt.Compound{}}
 	server_block_type_registry_checksum   u64
 	world_template_id                     types.Uuid
 	server_enabled_client_side_generation bool

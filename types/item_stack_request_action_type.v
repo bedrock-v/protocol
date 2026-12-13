@@ -6,18 +6,18 @@ import protocol.enums
 pub struct ItemDescriptorCount {
 pub mut:
 	descriptor enums.ItemDescriptorType = enums.ItemDescEmpty{}
-	count      i32
+	count      u16
 }
 
 pub fn (t ItemDescriptorCount) encode(mut w serializer.Writer) {
 	t.descriptor.encode(mut w)
-	w.write_varint32(t.count)
+	w.le_u16(t.count)
 }
 
 pub fn ItemDescriptorCount.decode(mut r serializer.Reader) !ItemDescriptorCount {
 	return ItemDescriptorCount{
 		descriptor: enums.ItemDescriptorType.decode(mut r)!
-		count:      r.read_varint32()!
+		count:      r.le_u16()!
 	}
 }
 
@@ -83,20 +83,20 @@ pub mut:
 pub struct ItemStackActionCraftRecipe {
 pub mut:
 	recipe_network_id          u32
-	number_of_requested_crafts i8
+	number_of_requested_crafts u8
 }
 
 pub struct ItemStackActionCraftRecipeAuto {
 pub mut:
 	recipe_network_id          u32
-	number_of_requested_crafts i8
+	number_of_requested_crafts u8
 	ingredients                []ItemDescriptorCount
 }
 
 pub struct ItemStackActionCraftCreative {
 pub mut:
 	creative_item_network_id   u32
-	number_of_requested_crafts i8
+	number_of_requested_crafts u8
 }
 
 pub struct ItemStackActionCraftRecipeOptional {
@@ -108,14 +108,14 @@ pub mut:
 pub struct ItemStackActionCraftRepairAndDisenchant {
 pub mut:
 	recipe_network_id          i32
-	number_of_requested_crafts i8
+	number_of_requested_crafts u8
 	repair_cost                i32
 }
 
 pub struct ItemStackActionCraftLoom {
 pub mut:
 	pattern_id                 string
-	number_of_requested_crafts i8
+	number_of_requested_crafts u8
 }
 
 pub struct ItemStackActionCraftDiscPress {
@@ -129,7 +129,7 @@ pub struct ItemStackActionCraftNonImplemented {}
 pub struct ItemStackActionCraftResults {
 pub mut:
 	result_items  []ItemStackRequestNetworkItemInstanceDescriptor
-	times_crafted i8
+	times_crafted u8
 }
 
 pub type ItemStackRequestActionType = ItemStackActionConsume
@@ -246,11 +246,11 @@ pub fn (t ItemStackRequestActionType) encode(mut w serializer.Writer) {
 		}
 		ItemStackActionCraftRecipe {
 			w.write_varuint32(t.recipe_network_id)
-			w.i8(t.number_of_requested_crafts)
+			w.u8(t.number_of_requested_crafts)
 		}
 		ItemStackActionCraftRecipeAuto {
 			w.write_varuint32(t.recipe_network_id)
-			w.i8(t.number_of_requested_crafts)
+			w.u8(t.number_of_requested_crafts)
 			w.write_varuint32(u32(t.ingredients.len))
 			for e in t.ingredients {
 				e.encode(mut w)
@@ -258,7 +258,7 @@ pub fn (t ItemStackRequestActionType) encode(mut w serializer.Writer) {
 		}
 		ItemStackActionCraftCreative {
 			w.write_varuint32(t.creative_item_network_id)
-			w.i8(t.number_of_requested_crafts)
+			w.u8(t.number_of_requested_crafts)
 		}
 		ItemStackActionCraftRecipeOptional {
 			w.write_varuint32(t.recipe_network_id)
@@ -266,12 +266,12 @@ pub fn (t ItemStackRequestActionType) encode(mut w serializer.Writer) {
 		}
 		ItemStackActionCraftRepairAndDisenchant {
 			w.le_i32(t.recipe_network_id)
-			w.i8(t.number_of_requested_crafts)
+			w.u8(t.number_of_requested_crafts)
 			w.write_varint32(t.repair_cost)
 		}
 		ItemStackActionCraftLoom {
 			w.write_string(t.pattern_id)
-			w.i8(t.number_of_requested_crafts)
+			w.u8(t.number_of_requested_crafts)
 		}
 		ItemStackActionCraftDiscPress {
 			w.write_string(t.track_sound_event_id)
@@ -283,7 +283,7 @@ pub fn (t ItemStackRequestActionType) encode(mut w serializer.Writer) {
 			for e in t.result_items {
 				e.encode(mut w)
 			}
-			w.i8(t.times_crafted)
+			w.u8(t.times_crafted)
 		}
 	}
 }
@@ -355,12 +355,12 @@ pub fn ItemStackRequestActionType.decode(mut r serializer.Reader) !ItemStackRequ
 		10 {
 			return ItemStackActionCraftRecipe{
 				recipe_network_id:          r.read_varuint32()!
-				number_of_requested_crafts: r.i8()!
+				number_of_requested_crafts: r.u8()!
 			}
 		}
 		11 {
 			recipe_network_id := r.read_varuint32()!
-			number_of_requested_crafts := r.i8()!
+			number_of_requested_crafts := r.u8()!
 			count := r.read_count()!
 			mut ings := []ItemDescriptorCount{cap: serializer.prealloc(count)}
 			for _ in 0 .. count {
@@ -375,7 +375,7 @@ pub fn ItemStackRequestActionType.decode(mut r serializer.Reader) !ItemStackRequ
 		12 {
 			return ItemStackActionCraftCreative{
 				creative_item_network_id:   r.read_varuint32()!
-				number_of_requested_crafts: r.i8()!
+				number_of_requested_crafts: r.u8()!
 			}
 		}
 		13 {
@@ -387,14 +387,14 @@ pub fn ItemStackRequestActionType.decode(mut r serializer.Reader) !ItemStackRequ
 		14 {
 			return ItemStackActionCraftRepairAndDisenchant{
 				recipe_network_id:          r.le_i32()!
-				number_of_requested_crafts: r.i8()!
+				number_of_requested_crafts: r.u8()!
 				repair_cost:                r.read_varint32()!
 			}
 		}
 		15 {
 			return ItemStackActionCraftLoom{
 				pattern_id:                 r.read_string()!
-				number_of_requested_crafts: r.i8()!
+				number_of_requested_crafts: r.u8()!
 			}
 		}
 		16 {
@@ -414,7 +414,7 @@ pub fn ItemStackRequestActionType.decode(mut r serializer.Reader) !ItemStackRequ
 			}
 			return ItemStackActionCraftResults{
 				result_items:  items
-				times_crafted: r.i8()!
+				times_crafted: r.u8()!
 			}
 		}
 		else {

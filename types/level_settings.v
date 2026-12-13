@@ -3,10 +3,13 @@ module types
 import protocol.serializer
 import protocol.enums
 
-pub type GameRuleLegacyType = GameRuleBool | GameRuleFloat | GameRuleInt
+pub type GameRuleLegacyType = GameRuleBool | GameRuleEmpty | GameRuleFloat | GameRuleInt
 
 pub fn (t GameRuleLegacyType) encode(mut w serializer.Writer) {
 	match t {
+		GameRuleEmpty {
+			w.write_varuint32(0)
+		}
 		GameRuleBool {
 			w.write_varuint32(1)
 			w.bool(t.value)
@@ -25,6 +28,9 @@ pub fn (t GameRuleLegacyType) encode(mut w serializer.Writer) {
 pub fn GameRuleLegacyType.decode(mut r serializer.Reader) !GameRuleLegacyType {
 	d := r.read_varuint32()!
 	match d {
+		0 {
+			return GameRuleEmpty{}
+		}
 		1 {
 			return GameRuleBool{
 				value: r.bool()!

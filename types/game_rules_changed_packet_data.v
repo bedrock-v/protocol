@@ -17,10 +17,15 @@ pub mut:
 	value f32
 }
 
-pub type GameRuleType = GameRuleBool | GameRuleFloat | GameRuleInt
+pub struct GameRuleEmpty {}
+
+pub type GameRuleType = GameRuleBool | GameRuleEmpty | GameRuleFloat | GameRuleInt
 
 pub fn (t GameRuleType) encode(mut w serializer.Writer) {
 	match t {
+		GameRuleEmpty {
+			w.write_varuint32(0)
+		}
 		GameRuleBool {
 			w.write_varuint32(1)
 			w.bool(t.value)
@@ -39,6 +44,9 @@ pub fn (t GameRuleType) encode(mut w serializer.Writer) {
 pub fn GameRuleType.decode(mut r serializer.Reader) !GameRuleType {
 	d := r.read_varuint32()!
 	match d {
+		0 {
+			return GameRuleEmpty{}
+		}
 		1 {
 			return GameRuleBool{
 				value: r.bool()!

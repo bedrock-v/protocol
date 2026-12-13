@@ -7,7 +7,7 @@ import bedrock_v.nbt
 pub struct BlockActorDataPacket {
 pub mut:
 	block_position  types.NetworkBlockPosition
-	actor_data_tags nbt.RootTag
+	actor_data_tags nbt.RootTag = nbt.RootTag{tag: nbt.Compound{}}
 }
 
 pub fn (p &BlockActorDataPacket) pid() u16 {

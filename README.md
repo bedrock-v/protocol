@@ -16,7 +16,7 @@ v install bedrock-v.nbt
 ## Tests
 
 ```bash
-v test tests              # the test suite
+v test .                  # includes serializer tests
 v run examples/roundtrip.v
 ```
 

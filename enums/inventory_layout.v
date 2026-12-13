@@ -3,11 +3,11 @@ module enums
 import protocol.serializer
 
 pub enum InventoryLayout as i32 {
-	@none       = 0
-	survival    = 1
-	recipe_book = 2
-	creative    = 3
-	count       = 4
+	@none            = 0
+	inventory_only   = 1
+	default          = 2
+	recipe_book_only = 3
+	count            = 4
 }
 
 pub fn (e InventoryLayout) encode(mut w serializer.Writer) {

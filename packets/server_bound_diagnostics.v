@@ -113,6 +113,7 @@ pub enum MemoryCategoryCounterType as u8 {
 	gameface_script_engine                     = 107
 	gameface_script                            = 108
 	gameface_layout                            = 109
+	executable                                 = 110
 }
 
 pub fn (e MemoryCategoryCounterType) encode(mut w serializer.Writer) {

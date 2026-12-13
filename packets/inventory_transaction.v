@@ -35,12 +35,8 @@ pub struct InventoryTransactionPacket {
 pub mut:
 	raw_id                i32
 	legacy_set_item_slots ?[]LegacySetItemSlotsEntry
-	transaction_type      enums.ComplexInventoryTransactionType
 	transaction           types.InventoryTransaction
-	// use_item is present only for an item use transaction. The other complex
-	// types carry their own bodies, which nothing reads yet and which are left
-	// on the wire rather than guessed at.
-	use_item ?types.UseItemTransactionData
+	data                  types.InventoryTransactionData = types.NormalTransactionData{}
 }
 
 pub fn (p &InventoryTransactionPacket) pid() u16 {
@@ -66,10 +62,14 @@ pub fn (p &InventoryTransactionPacket) encode_payload(mut w serializer.Writer) {
 	} else {
 		w.bool(false)
 	}
-	p.transaction_type.encode(mut w)
+	data := p.data
+	data.transaction_type().encode(mut w)
 	p.transaction.encode(mut w)
-	if v := p.use_item {
-		v.encode(mut w)
+	match data {
+		types.NormalTransactionData, types.MismatchTransactionData {}
+		types.UseItemTransactionData { data.encode(mut w) }
+		types.UseItemOnEntityTransactionData { data.encode(mut w) }
+		types.ReleaseItemTransactionData { data.encode(mut w) }
 	}
 }
 
@@ -82,12 +82,17 @@ pub fn (mut p InventoryTransactionPacket) decode_payload(mut r serializer.Reader
 			slots << LegacySetItemSlotsEntry.decode(mut r)!
 		}
 		p.legacy_set_item_slots = slots
-	}
-	p.transaction_type = enums.ComplexInventoryTransactionType.decode(mut r)!
-	p.transaction = types.InventoryTransaction.decode(mut r)!
-	if p.transaction_type == .item_use_transaction {
-		p.use_item = types.UseItemTransactionData.decode(mut r)!
 	} else {
-		p.use_item = none
+		p.legacy_set_item_slots = none
+	}
+	kind := enums.ComplexInventoryTransactionType.decode(mut r)!
+	p.transaction = types.InventoryTransaction.decode(mut r)!
+	p.data = match kind {
+		.normal_transaction { types.InventoryTransactionData(types.NormalTransactionData{}) }
+		.inventory_mismatch { types.MismatchTransactionData{} }
+		.item_use_transaction { types.UseItemTransactionData.decode(mut r)! }
+		.item_use_on_entity_transaction { types.UseItemOnEntityTransactionData.decode(mut r)! }
+		.item_release_transaction { types.ReleaseItemTransactionData.decode(mut r)! }
+		else { return error('unknown inventory transaction type ${u32(kind)}') }
 	}
 }

@@ -17,7 +17,8 @@ pub enum MolangVersion as i32 {
 	deprecate_old_block_query_names            = 10
 	deprecated_sniffer_and_camel_queries       = 11
 	leaf_supporting_in_first_solid_block_below = 12
-	num_valid_versions                         = 13
+	hardcoded_molang                           = 13
+	num_valid_versions                         = 14
 }
 
 pub fn (e MolangVersion) encode(mut w serializer.Writer) {

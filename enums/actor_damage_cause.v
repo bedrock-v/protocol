@@ -38,7 +38,7 @@ pub enum ActorDamageCause as i32 {
 	sonic_boom       = 31
 	campfire         = 32
 	soul_campfire    = 33
-	all              = 34
+	mace_smash       = 34
 }
 
 pub fn (e ActorDamageCause) encode(mut w serializer.Writer) {

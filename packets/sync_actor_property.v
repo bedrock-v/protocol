@@ -5,7 +5,7 @@ import bedrock_v.nbt
 
 pub struct SyncActorPropertyPacket {
 pub mut:
-	property_data nbt.RootTag
+	property_data nbt.RootTag = nbt.RootTag{tag: nbt.Compound{}}
 }
 
 pub fn (p &SyncActorPropertyPacket) pid() u16 {

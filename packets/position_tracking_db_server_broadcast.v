@@ -14,7 +14,7 @@ pub struct PositionTrackingDBServerBroadcastPacket {
 pub mut:
 	action                 PositionTrackingDBBroadcastAction
 	id                     types.PositionTrackingId
-	position_tracking_data nbt.RootTag
+	position_tracking_data nbt.RootTag = nbt.RootTag{tag: nbt.Compound{}}
 }
 
 pub fn (p &PositionTrackingDBServerBroadcastPacket) pid() u16 {

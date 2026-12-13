@@ -5,7 +5,7 @@ import bedrock_v.nbt
 
 pub struct AvailableActorIdentifiersPacket {
 pub mut:
-	actor_info_list nbt.RootTag
+	actor_info_list nbt.RootTag = nbt.RootTag{tag: nbt.Compound{}}
 }
 
 pub fn (p &AvailableActorIdentifiersPacket) pid() u16 {

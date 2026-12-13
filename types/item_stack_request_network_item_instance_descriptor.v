@@ -1,6 +1,7 @@
 module types
 
 import protocol.serializer
+import protocol.enums
 
 pub struct ItemStackRequestNetworkItemInstanceDescriptor {
 pub mut:
@@ -12,7 +13,13 @@ pub mut:
 pub fn (t ItemStackRequestNetworkItemInstanceDescriptor) encode(mut w serializer.Writer) {
 	t.ingredient.encode(mut w)
 	w.write_varuint32(t.block_runtime_id)
-	w.write_item_extra_data(t.user_data_buffer)
+	descriptor := t.ingredient.item_descriptor
+	if descriptor is enums.ItemDescEmpty {
+		w.write_varuint32(0)
+	} else {
+		blocking := descriptor is enums.ItemDescName && descriptor.item_identifier == 'minecraft:shield'
+		w.write_item_extra_data_opts(t.user_data_buffer, blocking)
+	}
 }
 
 pub fn ItemStackRequestNetworkItemInstanceDescriptor.decode(mut r serializer.Reader) !ItemStackRequestNetworkItemInstanceDescriptor {

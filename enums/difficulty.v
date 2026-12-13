@@ -7,6 +7,8 @@ pub enum Difficulty as i32 {
 	easy     = 1
 	normal   = 2
 	hard     = 3
+	count    = 4
+	unknown  = 5
 }
 
 pub fn (e Difficulty) encode(mut w serializer.Writer) {

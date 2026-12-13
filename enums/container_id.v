@@ -11,6 +11,7 @@ pub enum ContainerID as i8 {
 	armor           = 120
 	selection_slots = 122
 	player_only_ui  = 124
+	registry        = 125
 }
 
 pub fn (e ContainerID) encode(mut w serializer.Writer) {

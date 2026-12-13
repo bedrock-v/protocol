@@ -5,7 +5,7 @@ import bedrock_v.nbt
 
 pub struct JigsawStructureDataPacket {
 pub mut:
-	jigsaw_structure_data_tag nbt.RootTag
+	jigsaw_structure_data_tag nbt.RootTag = nbt.RootTag{tag: nbt.Compound{}}
 }
 
 pub fn (p &JigsawStructureDataPacket) pid() u16 {

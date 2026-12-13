@@ -2,6 +2,7 @@ module enums
 
 import protocol.serializer
 
+// PacketViolationWarning can refer to IDs outside the active packet pool.
 pub enum MinecraftPacketIds as i32 {
 	keep_alive                                = 0
 	login                                     = 1
@@ -23,11 +24,8 @@ pub enum MinecraftPacketIds as i32 {
 	take_item_actor                           = 17
 	move_absolute_actor                       = 18
 	move_player                               = 19
-	passenger_jump                            = 20
 	update_block                              = 21
 	add_painting                              = 22
-	tick_sync                                 = 23
-	level_sound_event_v1                      = 24
 	level_event                               = 25
 	tile_event                                = 26
 	actor_event                               = 27
@@ -40,7 +38,6 @@ pub enum MinecraftPacketIds as i32 {
 	block_pick_request                        = 34
 	actor_pick_request                        = 35
 	player_action                             = 36
-	actor_fall                                = 37
 	hurt_armor                                = 38
 	set_actor_data                            = 39
 	set_actor_motion                          = 40
@@ -56,11 +53,8 @@ pub enum MinecraftPacketIds as i32 {
 	inventory_slot                            = 50
 	container_set_data                        = 51
 	crafting_data                             = 52
-	crafting_event                            = 53
 	gui_data_pick_item                        = 54
-	adventure_settings                        = 55
 	block_actor_data                          = 56
-	player_input                              = 57
 	full_chunk_data                           = 58
 	set_commands_enabled                      = 59
 	set_difficulty                            = 60
@@ -74,7 +68,6 @@ pub enum MinecraftPacketIds as i32 {
 	map_info_request                          = 68
 	request_chunk_radius                      = 69
 	chunk_radius_updated                      = 70
-	item_frame_drop_item                      = 71
 	game_rules_changed                        = 72
 	camera                                    = 73
 	boss_event                                = 74
@@ -119,19 +112,14 @@ pub enum MinecraftPacketIds as i32 {
 	set_local_player_as_init                  = 113
 	update_soft_enum                          = 114
 	ping                                      = 115
-	block_palette                             = 116
 	script_custom_event                       = 117
 	spawn_particle_effect                     = 118
 	available_actor_id_list                   = 119
-	level_sound_event_v2                      = 120
 	network_chunk_publisher_update            = 121
 	biome_definition_list                     = 122
 	level_sound_event                         = 123
 	level_event_generic                       = 124
 	lectern_update                            = 125
-	video_stream_connect                      = 126
-	add_entity                                = 127
-	remove_entity                             = 128
 	client_cache_status                       = 129
 	on_screen_texture_animation               = 130
 	map_create_locked_copy                    = 131
@@ -166,17 +154,13 @@ pub enum MinecraftPacketIds as i32 {
 	player_fog_setting                        = 160
 	correct_player_move_prediction_packet     = 161
 	item_component_packet                     = 162
-	filter_text_packet                        = 163
 	client_bound_debug_renderer_packet        = 164
 	sync_actor_property                       = 165
-	add_volume_entity_packet                  = 166
-	remove_volume_entity_packet               = 167
 	simulation_type_packet                    = 168
 	npc_dialogue_packet                       = 169
 	edu_uri_resource_packet                   = 170
 	create_photo_packet                       = 171
 	update_sub_chunk_blocks                   = 172
-	photo_info_request                        = 173
 	sub_chunk_packet                          = 174
 	sub_chunk_request_packet                  = 175
 	player_start_item_cooldown                = 176
@@ -200,13 +184,11 @@ pub enum MinecraftPacketIds as i32 {
 	game_test_request_packet                  = 194
 	game_test_results_packet                  = 195
 	player_client_input_permissions           = 196
-	client_cheat_ability_packet               = 197
 	camera_presets                            = 198
 	unlocked_recipes                          = 199
 	title_specific_packets_start              = 200
 	title_specific_packets_end                = 299
 	camera_instruction                        = 300
-	compressed_biome_definition_list          = 301
 	trim_data                                 = 302
 	open_sign                                 = 303
 	agent_animation                           = 304
@@ -230,14 +212,37 @@ pub enum MinecraftPacketIds as i32 {
 	player_video_capture_packet               = 324
 	player_update_entity_overrides_packet     = 325
 	player_location                           = 326
+	clientbound_control_scheme_set            = 327
+	primitive_shapes                          = 328
+	serverbound_pack_setting_change           = 329
+	clientbound_data_store                    = 330
+	graphics_override_parameter               = 331
+	serverbound_data_store                    = 332
+	clientbound_data_driven_ui_show_screen    = 333
+	clientbound_data_driven_ui_close_screen   = 334
+	clientbound_data_driven_ui_reload         = 335
+	clientbound_texture_shift                 = 336
+	voxel_shapes                              = 337
+	camera_spline                             = 338
 	camera_aim_assist_actor_priority          = 339
+	resource_packs_ready_for_validation       = 340
+	locator_bar                               = 341
+	party_changed                             = 342
+	serverbound_data_driven_screen_closed     = 343
 	sync_world_clocks                         = 344
+	clientbound_attribute_layer_sync          = 345
+	server_store_info                         = 346
+	server_presence_info                      = 347
+	clientbound_update_sound_data             = 348
 	send_party_destination_cookie             = 349
 	party_destination_cookie_response         = 350
 	set_player_furnace_options                = 351
 	record_started                            = 352
 	clientbound_matchmaking_state             = 353
+	serverbound_stonecutter_set_recipe        = 354
+	clientbound_stonecutter_set_recipe        = 355
 	serverbound_matchmaking_cancel            = 356
+	set_passenger_of_block                    = 357
 	serverbound_cursor_item_drag              = 358
 	clientbound_play_audio_content            = 359
 	serverbound_register_audio_content        = 360

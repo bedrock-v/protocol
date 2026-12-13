@@ -11,7 +11,7 @@ pub mut:
 	container_type  enums.ContainerType
 	size            i32
 	target_actor_id types.ActorUniqueID
-	data_tags       nbt.RootTag
+	data_tags       nbt.RootTag = nbt.RootTag{tag: nbt.Compound{}}
 }
 
 pub fn (p &UpdateEquipPacket) pid() u16 {

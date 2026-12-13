@@ -16,7 +16,7 @@ pub mut:
 	display_name           string
 	use_new_trade_ui       bool
 	using_economy_trade    bool
-	data_tags              nbt.RootTag
+	data_tags              nbt.RootTag = nbt.RootTag{tag: nbt.Compound{}}
 }
 
 pub fn (p &UpdateTradePacket) pid() u16 {

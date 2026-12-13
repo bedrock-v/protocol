@@ -155,4 +155,14 @@ pub type InventoryTransactionData = MismatchTransactionData
 	| NormalTransactionData
 	| ReleaseItemTransactionData
 	| UseItemOnEntityTransactionData
-	| LegacyUseItemTransactionData
+	| UseItemTransactionData
+
+pub fn (t InventoryTransactionData) transaction_type() enums.ComplexInventoryTransactionType {
+	return match t {
+		NormalTransactionData { .normal_transaction }
+		MismatchTransactionData { .inventory_mismatch }
+		UseItemTransactionData { .item_use_transaction }
+		UseItemOnEntityTransactionData { .item_use_on_entity_transaction }
+		ReleaseItemTransactionData { .item_release_transaction }
+	}
+}

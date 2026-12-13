@@ -18,6 +18,7 @@ pub enum HeightMapDataType as i8 {
 	has_data     = 1
 	all_too_high = 2
 	all_too_low  = 3
+	all_copied   = 4
 }
 
 pub struct SubChunkDataEntry {

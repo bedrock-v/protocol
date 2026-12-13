@@ -1,72 +1,39 @@
 module main
 
 import protocol
+import protocol.enums
+import protocol.packets
 import protocol.serializer
-
-const known_zero_value_failures = [
-	'AvailableActorIdentifiersPacket',
-	'BlockActorDataPacket',
-	'JigsawStructureDataPacket',
-	'MovementPredictionSyncPacket',
-	'PositionTrackingDBServerBroadcastPacket',
-	'StartGamePacket',
-	'SyncActorPropertyPacket',
-	'UpdateEquipPacket',
-	'UpdateTradePacket',
-]
-
-// registered_packet_count is the size of the manifest the flattening followed.
-// A packet quietly dropped from the pool would make every other check here
-// pass while losing its coverage.
-const registered_packet_count = 244
-
-fn round_trip(pool protocol.PacketPool, id u16) !protocol.Packet {
-	original := pool.get_packet_by_id(id) or { return error('pid ${id} is not registered') }
-	bytes := protocol.encode_packet_to_bytes(original)
-	mut r := serializer.new_reader(bytes)
-	return pool.decode(mut r)!
-}
 
 fn test_pool_registers_the_whole_manifest() {
 	pool := protocol.new_pool()
-	assert pool.factories.len == registered_packet_count
+	inactive := [20, 23, 24, 37, 53, 55, 57, 71, 116, 117, 120, 126, 127, 128, 134, 163, 166,
+		167, 173, 197, 301, 311, 319]
+	assert pool.factories.len == 244
+	for id in 1 .. 368 {
+		active := (id < 200 || id > 299) && id !in inactive
+		assert (u16(id) in pool.factories) == active, 'packet ${id}'
+		if active {
+			assert i32(enums.MinecraftPacketIds.from(i32(id))!) == id
+		}
+	}
 }
 
-fn test_every_registered_packet_round_trips() {
+fn test_every_registered_packet_round_trips() ! {
 	pool := protocol.new_pool()
-	mut failures := []string{}
-
 	for id, factory in pool.factories {
-		name := factory().name()
-		decoded := round_trip(pool, id) or {
-			failures << name
-			continue
+		original := factory()
+		bytes := protocol.encode_packet_to_bytes(original)
+		mut r := serializer.new_reader(bytes)
+		decoded := pool.decode(mut r) or { return error('${original.name()}: ${err}') }
+		assert decoded.pid() == id
+		assert r.remaining() == 0, original.name()
+		assert protocol.encode_packet_to_bytes(decoded) == bytes, original.name()
+		mut expected := factory()
+		// An empty bitset encodes as one zero group, which the decoder preserves.
+		if mut expected is packets.MovementPredictionSyncPacket {
+			expected.flags.raw_groups = [u8(0)]
 		}
-		if decoded.pid() != id {
-			failures << name
-			continue
-		}
-		if '${factory()}' != '${decoded}' {
-			failures << name
-			continue
-		}
+		assert '${expected}' == '${decoded}'
 	}
-	failures.sort()
-
-	mut expected := known_zero_value_failures.clone()
-	expected.sort()
-
-	regressions := failures.filter(it !in expected)
-	fixed := expected.filter(it !in failures)
-
-	println('round-tripped ${pool.factories.len - failures.len} of ${pool.factories.len} packets')
-	if regressions.len > 0 {
-		println('packets that stopped round-tripping: ${regressions}')
-	}
-	if fixed.len > 0 {
-		println('packets that now round trip and can leave the list: ${fixed}')
-	}
-
-	assert regressions.len == 0
-	assert fixed.len == 0
 }

@@ -4,7 +4,8 @@ import protocol.serializer
 import protocol.types
 
 pub enum EmoteFlags as i8 {
-	server_side     = 0x0
+	@none           = 0x0
+	server_side     = 0x1
 	mute_emote_chat = 0x2
 }
 

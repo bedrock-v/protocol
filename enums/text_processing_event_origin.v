@@ -19,7 +19,7 @@ pub enum TextProcessingEventOrigin as i32 {
 	title_command         = 12
 	summon_command        = 13
 	server_form           = 14
-	count                 = 15
+	data_driven_ui        = 15
 }
 
 pub fn (e TextProcessingEventOrigin) encode(mut w serializer.Writer) {

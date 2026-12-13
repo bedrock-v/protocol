@@ -1,5 +1,7 @@
 module serializer
 
+import bedrock_v.nbt
+
 // The user data buffer is a little-endian substream: the canPlace and
 // canBreak list counts are fixed le i32 values, not varints.
 pub fn (mut w Writer) write_item_extra_data(raw []u8) {
@@ -32,12 +34,16 @@ pub fn (mut r Reader) read_item_extra_data() ![]u8 {
 	}
 	mut inner := new_reader(buf)
 	marker := inner.le_i16()!
-	mut raw := []u8{}
+	if marker == 0 {
+		return []u8{}
+	}
 	if marker == -1 {
-		inner.u8()!
-		if inner.remaining() >= 8 {
-			raw = inner.read_raw(inner.remaining() - 8)!
+		version := inner.u8()!
+		if version != 1 {
+			return error('unsupported item NBT version ${version}')
 		}
 	}
-	return raw
+	// the lists after the compound vary in length and shields also carry blocking ticks
+	compound := nbt.decode(buf[inner.offset..], encoding: .little_endian)!
+	return inner.read_raw(compound.read)!
 }
