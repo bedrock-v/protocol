@@ -2,8 +2,9 @@ module enums
 
 import protocol.serializer
 
-// SctpRecoveryProfile tells the client how soon to retry data it sent that was
-// lost. default keeps the client's own timing; fast and balanced retry sooner.
+// SctpRecoveryProfile tells the client how to time retries of data it sent that
+// was lost. default keeps its usual timing; fast and balanced allow shorter
+// delays. A client refuses a value it doesn't know, which decode does not check.
 pub enum SctpRecoveryProfile as u8 {
 	default  = 0
 	fast     = 1

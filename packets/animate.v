@@ -63,6 +63,7 @@ pub mut:
 	target_runtime_id types.ActorRuntimeID
 	data              f32
 	swing_source      ?SwingSource
+	hand_slot         types.HandSlot
 }
 
 pub fn (p &AnimatePacket) pid() u16 {
@@ -87,6 +88,7 @@ pub fn (p &AnimatePacket) encode_payload(mut w serializer.Writer) {
 	} else {
 		w.bool(false)
 	}
+	p.hand_slot.encode(mut w)
 }
 
 pub fn (mut p AnimatePacket) decode_payload(mut r serializer.Reader) ! {
@@ -96,4 +98,5 @@ pub fn (mut p AnimatePacket) decode_payload(mut r serializer.Reader) ! {
 	if r.bool()! {
 		p.swing_source = SwingSource.decode(mut r)!
 	}
+	p.hand_slot = types.HandSlot.decode(mut r)!
 }

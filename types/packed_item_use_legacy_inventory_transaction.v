@@ -5,12 +5,12 @@ import protocol.enums
 
 pub struct ContainerSlotEntry {
 pub mut:
-	container_enum_name string
-	slots               []i8
+	container_enum i8
+	slots          []i8
 }
 
 pub fn (t ContainerSlotEntry) encode(mut w serializer.Writer) {
-	w.write_string(t.container_enum_name)
+	w.i8(t.container_enum)
 	w.write_varuint32(u32(t.slots.len))
 	for s in t.slots {
 		w.i8(s)
@@ -18,15 +18,15 @@ pub fn (t ContainerSlotEntry) encode(mut w serializer.Writer) {
 }
 
 pub fn ContainerSlotEntry.decode(mut r serializer.Reader) !ContainerSlotEntry {
-	name := r.read_string()!
+	container_enum := r.i8()!
 	count := r.read_count()!
 	mut slots := []i8{cap: serializer.prealloc(count)}
 	for _ in 0 .. count {
 		slots << r.i8()!
 	}
 	return ContainerSlotEntry{
-		container_enum_name: name
-		slots:               slots
+		container_enum: container_enum
+		slots:          slots
 	}
 }
 
@@ -73,7 +73,7 @@ pub fn HandSlot.decode(mut r serializer.Reader) !HandSlot {
 pub struct PackedItemUseLegacyInventoryTransaction {
 pub mut:
 	id               i32
-	container_slots  []ContainerSlotEntry
+	container_slots  ?[]ContainerSlotEntry
 	action           InventoryTransaction
 	action_type      enums.ItemUseInventoryTransactionType
 	trigger_type     TriggerType
@@ -91,11 +91,14 @@ pub mut:
 
 pub fn (t PackedItemUseLegacyInventoryTransaction) encode(mut w serializer.Writer) {
 	w.write_varint32(t.id)
-	if t.id != 0 {
-		w.write_varuint32(u32(t.container_slots.len))
-		for e in t.container_slots {
+	if slots := t.container_slots {
+		w.bool(true)
+		w.write_varuint32(u32(slots.len))
+		for e in slots {
 			e.encode(mut w)
 		}
+	} else {
+		w.bool(false)
 	}
 	t.action.encode(mut w)
 	t.action_type.encode(mut w)
@@ -119,12 +122,13 @@ pub fn (t PackedItemUseLegacyInventoryTransaction) encode(mut w serializer.Write
 pub fn PackedItemUseLegacyInventoryTransaction.decode(mut r serializer.Reader) !PackedItemUseLegacyInventoryTransaction {
 	mut t := PackedItemUseLegacyInventoryTransaction{}
 	t.id = r.read_varint32()!
-	if t.id != 0 {
+	if r.bool()! {
 		count := r.read_count()!
-		t.container_slots = []ContainerSlotEntry{cap: serializer.prealloc(count)}
+		mut slots := []ContainerSlotEntry{cap: serializer.prealloc(count)}
 		for _ in 0 .. count {
-			t.container_slots << ContainerSlotEntry.decode(mut r)!
+			slots << ContainerSlotEntry.decode(mut r)!
 		}
+		t.container_slots = slots
 	}
 	t.action = InventoryTransaction.decode(mut r)!
 	t.action_type = enums.ItemUseInventoryTransactionType.decode(mut r)!

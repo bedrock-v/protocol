@@ -98,8 +98,6 @@ pub fn PresenceInfo.decode(mut r serializer.Reader) !PresenceInfo {
 	return t
 }
 
-// ManagedChatJoinInfo says whether the server routes chat through Mojang's
-// managed chat.
 pub struct ManagedChatJoinInfo {
 pub mut:
 	enabled bool
