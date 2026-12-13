@@ -68,7 +68,7 @@ pub enum PlayerAuthInputData as i32 {
 	sneak_released_raw                  = 62
 	sneak_pressed_raw                   = 63
 	sneak_current_raw                   = 64
-	internal_update                     = 65
+	swap_offhand                        = 65
 }
 
 pub fn (e PlayerAuthInputData) encode(mut w serializer.Writer) {
