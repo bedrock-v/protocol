@@ -7,8 +7,9 @@ import protocol.types
 pub struct OutputMessagesEntry {
 pub mut:
 	message_id string
-	internal   bool
-	parameters []string
+	internal    bool
+	parameters  []string
+	raw_message ?string
 }
 
 pub fn (e OutputMessagesEntry) encode(mut w serializer.Writer) {
@@ -17,6 +18,12 @@ pub fn (e OutputMessagesEntry) encode(mut w serializer.Writer) {
 	w.write_varuint32(u32(e.parameters.len))
 	for s in e.parameters {
 		w.write_string(s)
+	}
+	if v := e.raw_message {
+		w.bool(true)
+		w.write_string(v)
+	} else {
+		w.bool(false)
 	}
 }
 
@@ -28,6 +35,9 @@ pub fn OutputMessagesEntry.decode(mut r serializer.Reader) !OutputMessagesEntry 
 	e.parameters = []string{cap: serializer.prealloc(count)}
 	for _ in 0 .. count {
 		e.parameters << r.read_string()!
+	}
+	if r.bool()! {
+		e.raw_message = r.read_string()!
 	}
 	return e
 }

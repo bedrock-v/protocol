@@ -122,6 +122,16 @@ pub enum ConnectionFailReason as i32 {
 	editor_not_allowed                                  = 147
 	missing_structure_data                              = 148
 	unsupported_transport                               = 149
+	sub_client_login_not_bound                          = 150
+	session_runtime_error                               = 151
+	session_invalid_response                            = 152
+	session_network_error                               = 153
+	session_service_error                               = 154
+	session_service_unavailable                         = 155
+	session_throttled                                   = 156
+	session_request_rejected                            = 157
+	session_unknown_error                               = 158
+	broken_data                                         = 159
 }
 
 pub fn (e ConnectionFailReason) encode(mut w serializer.Writer) {

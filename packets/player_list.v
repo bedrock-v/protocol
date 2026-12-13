@@ -10,6 +10,7 @@ pub mut:
 	target_actor_id  types.ActorUniqueID
 	player_name      string
 	xbl_xuid         string
+	play_fab_id      string
 	platform_chat_id string
 	build_platform   enums.BuildPlatform
 	serialized_skin  types.SerializedSkin
@@ -24,6 +25,7 @@ pub fn (e AddPlayerListEntry) encode(mut w serializer.Writer) {
 	e.target_actor_id.encode(mut w)
 	w.write_string(e.player_name)
 	w.write_string(e.xbl_xuid)
+	w.write_string(e.play_fab_id)
 	w.write_string(e.platform_chat_id)
 	e.build_platform.encode(mut w)
 	e.serialized_skin.encode(mut w)
@@ -39,6 +41,7 @@ pub fn AddPlayerListEntry.decode(mut r serializer.Reader) !AddPlayerListEntry {
 		target_actor_id:  types.ActorUniqueID.decode(mut r)!
 		player_name:      r.read_string()!
 		xbl_xuid:         r.read_string()!
+		play_fab_id:      r.read_string()!
 		platform_chat_id: r.read_string()!
 		build_platform:   enums.BuildPlatform.decode(mut r)!
 		serialized_skin:  types.SerializedSkin.decode(mut r)!

@@ -19,6 +19,7 @@ pub mut:
 	track_output                 bool
 	tick_delay                   u32
 	should_execute_on_first_tick bool
+	last_output_is_raw_message   bool
 }
 
 pub fn (p &CommandBlockUpdatePacket) pid() u16 {
@@ -50,6 +51,7 @@ pub fn (p &CommandBlockUpdatePacket) encode_payload(mut w serializer.Writer) {
 	w.bool(p.track_output)
 	w.le_u32(p.tick_delay)
 	w.bool(p.should_execute_on_first_tick)
+	w.bool(p.last_output_is_raw_message)
 }
 
 pub fn (mut p CommandBlockUpdatePacket) decode_payload(mut r serializer.Reader) ! {
@@ -69,4 +71,5 @@ pub fn (mut p CommandBlockUpdatePacket) decode_payload(mut r serializer.Reader) 
 	p.track_output = r.bool()!
 	p.tick_delay = r.le_u32()!
 	p.should_execute_on_first_tick = r.bool()!
+	p.last_output_is_raw_message = r.bool()!
 }

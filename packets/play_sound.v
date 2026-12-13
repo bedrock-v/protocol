@@ -13,6 +13,8 @@ pub mut:
 	bypass_listener_range_check bool
 	server_sound_handle         ?i64
 	playback_position_seconds   ?f32
+	start_delay_seconds         ?f32
+	attach_options              ?SoundAttachOptions
 }
 
 pub fn (p &PlaySoundPacket) pid() u16 {
@@ -46,6 +48,34 @@ pub fn (p &PlaySoundPacket) encode_payload(mut w serializer.Writer) {
 	} else {
 		w.bool(false)
 	}
+	if v := p.start_delay_seconds {
+		w.bool(true)
+		w.le_f32(v)
+	} else {
+		w.bool(false)
+	}
+	if v := p.attach_options {
+		w.bool(true)
+		v.encode(mut w)
+	} else {
+		w.bool(false)
+	}
+}
+
+// SoundAttachOptions ties a sound to an entity, whose position it then follows.
+pub struct SoundAttachOptions {
+pub mut:
+	entity_runtime_id types.ActorRuntimeID
+}
+
+pub fn (t SoundAttachOptions) encode(mut w serializer.Writer) {
+	t.entity_runtime_id.encode(mut w)
+}
+
+pub fn SoundAttachOptions.decode(mut r serializer.Reader) !SoundAttachOptions {
+	return SoundAttachOptions{
+		entity_runtime_id: types.ActorRuntimeID.decode(mut r)!
+	}
 }
 
 pub fn (mut p PlaySoundPacket) decode_payload(mut r serializer.Reader) ! {
@@ -60,5 +90,11 @@ pub fn (mut p PlaySoundPacket) decode_payload(mut r serializer.Reader) ! {
 	}
 	if r.bool()! {
 		p.playback_position_seconds = r.le_f32()!
+	}
+	if r.bool()! {
+		p.start_delay_seconds = r.le_f32()!
+	}
+	if r.bool()! {
+		p.attach_options = SoundAttachOptions.decode(mut r)!
 	}
 }

@@ -6,22 +6,23 @@ import protocol.types
 
 pub struct AddPlayerPacket {
 pub mut:
-	uuid              types.Uuid
-	player_name       string
-	target_runtime_id types.ActorRuntimeID
-	platform_chat_id  string
-	position          [3]f32
-	velocity          [3]f32
-	rotation          [2]f32
-	y_head_rotation   f32
-	carried_item      types.NetworkItemStackDescriptor
-	player_game_type  enums.GameType
-	entity_data       []types.DataItem
-	synced_properties types.PropertySyncData
-	abilities_data    types.SerializedAbilitiesData
-	actor_links       []types.ActorLink
-	device_id         string
-	build_platform    enums.BuildPlatform
+	uuid               types.Uuid
+	player_name        string
+	target_runtime_id  types.ActorRuntimeID
+	platform_chat_id   string
+	position           [3]f32
+	velocity           [3]f32
+	rotation           [2]f32
+	y_head_rotation    f32
+	carried_item       types.NetworkItemStackDescriptor
+	player_game_type   enums.GameType
+	entity_data        []types.DataItem
+	synced_properties  types.PropertySyncData
+	abilities_data     types.SerializedAbilitiesData
+	actor_links        []types.ActorLink
+	device_id          string
+	build_platform     enums.BuildPlatform
+	passenger_of_block ?types.PassengerOfBlockArguments
 }
 
 pub fn (p &AddPlayerPacket) pid() u16 {
@@ -64,6 +65,12 @@ pub fn (p &AddPlayerPacket) encode_payload(mut w serializer.Writer) {
 	}
 	w.write_string(p.device_id)
 	p.build_platform.encode(mut w)
+	if v := p.passenger_of_block {
+		w.bool(true)
+		v.encode(mut w)
+	} else {
+		w.bool(false)
+	}
 }
 
 pub fn (mut p AddPlayerPacket) decode_payload(mut r serializer.Reader) ! {
@@ -95,4 +102,7 @@ pub fn (mut p AddPlayerPacket) decode_payload(mut r serializer.Reader) ! {
 	}
 	p.device_id = r.read_string()!
 	p.build_platform = enums.BuildPlatform.decode(mut r)!
+	if r.bool()! {
+		p.passenger_of_block = types.PassengerOfBlockArguments.decode(mut r)!
+	}
 }

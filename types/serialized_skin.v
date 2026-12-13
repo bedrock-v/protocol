@@ -84,7 +84,6 @@ pub fn PieceTintColorsEntry.decode(mut r serializer.Reader) !PieceTintColorsEntr
 pub struct SerializedSkin {
 pub mut:
 	skin_id                         string
-	play_fab_id                     string
 	skin_resource_patch             string
 	skin_image_width                u32
 	skin_image_height               u32
@@ -113,7 +112,6 @@ pub mut:
 
 pub fn (t SerializedSkin) encode(mut w serializer.Writer) {
 	w.write_string(t.skin_id)
-	w.write_string(t.play_fab_id)
 	w.write_string(t.skin_resource_patch)
 	w.le_u32(t.skin_image_width)
 	w.le_u32(t.skin_image_height)
@@ -152,7 +150,6 @@ pub fn (t SerializedSkin) encode(mut w serializer.Writer) {
 pub fn SerializedSkin.decode(mut r serializer.Reader) !SerializedSkin {
 	mut t := SerializedSkin{}
 	t.skin_id = r.read_string()!
-	t.play_fab_id = r.read_string()!
 	t.skin_resource_patch = r.read_string()!
 	t.skin_image_width = r.le_u32()!
 	t.skin_image_height = r.le_u32()!

@@ -4,7 +4,6 @@ import protocol
 import protocol.serializer
 
 const known_zero_value_failures = [
-	'AddVolumeEntityPacket',
 	'AvailableActorIdentifiersPacket',
 	'BlockActorDataPacket',
 	'ClientBoundDebugRendererPacket',
@@ -21,7 +20,7 @@ const known_zero_value_failures = [
 // registered_packet_count is the size of the manifest the flattening followed.
 // A packet quietly dropped from the pool would make every other check here
 // pass while losing its coverage.
-const registered_packet_count = 231
+const registered_packet_count = 244
 
 fn round_trip(pool protocol.PacketPool, id u16) !protocol.Packet {
 	original := pool.get_packet_by_id(id) or { return error('pid ${id} is not registered') }

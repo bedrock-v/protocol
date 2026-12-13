@@ -20,18 +20,21 @@ pub struct TextTranslate {
 pub mut:
 	message        string
 	parameter_list []string
+	queue          bool
 }
 
 pub struct TextPopup {
 pub mut:
 	message        string
 	parameter_list []string
+	queue          bool
 }
 
 pub struct TextJukeboxPopup {
 pub mut:
 	message        string
 	parameter_list []string
+	queue          bool
 }
 
 pub struct TextTip {
@@ -129,14 +132,17 @@ pub fn (t TextPacketType) encode_payload(mut w serializer.Writer) {
 		TextTranslate {
 			w.write_string(t.message)
 			write_string_list(mut w, t.parameter_list)
+			w.bool(t.queue)
 		}
 		TextPopup {
 			w.write_string(t.message)
 			write_string_list(mut w, t.parameter_list)
+			w.bool(t.queue)
 		}
 		TextJukeboxPopup {
 			w.write_string(t.message)
 			write_string_list(mut w, t.parameter_list)
+			w.bool(t.queue)
 		}
 		TextTip {
 			w.write_string(t.message)
@@ -191,18 +197,21 @@ pub fn TextPacketType.decode_payload(d u16, mut r serializer.Reader) !TextPacket
 			return TextTranslate{
 				message:        r.read_string()!
 				parameter_list: read_string_list(mut r)!
+				queue:          r.bool()!
 			}
 		}
 		515 {
 			return TextPopup{
 				message:        r.read_string()!
 				parameter_list: read_string_list(mut r)!
+				queue:          r.bool()!
 			}
 		}
 		516 {
 			return TextJukeboxPopup{
 				message:        r.read_string()!
 				parameter_list: read_string_list(mut r)!
+				queue:          r.bool()!
 			}
 		}
 		5 {

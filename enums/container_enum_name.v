@@ -70,6 +70,11 @@ pub enum ContainerEnumName as i8 {
 	recipe_food_container                   = 64
 	recipe_blocks_container                 = 65
 	recipe_furnace_items_container          = 66
+	disc_press_block_container              = 67
+	disc_press_dye_container                = 68
+	disc_press_disc_container               = 69
+	disc_press_result_preview_container     = 70
+	virtual_container                       = 71
 }
 
 pub fn (e ContainerEnumName) encode(mut w serializer.Writer) {

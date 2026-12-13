@@ -37,39 +37,49 @@ pub type SoundData = SoundDataFade
 	| SoundDataSetVolume
 	| SoundDataStop
 
+// type_id is the update's place in the variant. The wire carries it twice: as
+// the variant index and again as the update's own type byte.
+pub fn (t SoundData) type_id() u8 {
+	return match t {
+		SoundDataStop { 0 }
+		SoundDataSetVolume { 1 }
+		SoundDataSetPitch { 2 }
+		SoundDataFade { 3 }
+		SoundDataSeekTo { 4 }
+		SoundDataPause { 5 }
+		SoundDataResume { 6 }
+	}
+}
+
 pub fn (t SoundData) encode(mut w serializer.Writer) {
+	w.write_varuint32(t.type_id())
+	w.u8(t.type_id())
 	match t {
-		SoundDataStop {
-			w.write_varuint32(0)
-		}
+		SoundDataStop {}
 		SoundDataSetVolume {
-			w.write_varuint32(1)
 			w.le_f32(t.volume)
 		}
 		SoundDataSetPitch {
-			w.write_varuint32(2)
 			w.le_f32(t.pitch)
 		}
 		SoundDataFade {
-			w.write_varuint32(3)
 			w.le_f32(t.duration)
 			w.le_f32(t.target_volume)
 		}
 		SoundDataSeekTo {
-			w.write_varuint32(4)
 			w.le_f32(t.seconds)
 		}
-		SoundDataPause {
-			w.write_varuint32(5)
-		}
-		SoundDataResume {
-			w.write_varuint32(6)
-		}
+		SoundDataPause {}
+		SoundDataResume {}
 	}
 }
 
 pub fn SoundData.decode(mut r serializer.Reader) !SoundData {
 	d := r.read_varuint32()!
+	inner := r.u8()!
+	if u32(inner) != d {
+		return error('sound data update ${d} names itself ${inner}')
+	}
 	match d {
 		0 {
 			return SoundDataStop{}

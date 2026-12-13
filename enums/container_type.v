@@ -42,6 +42,8 @@ pub enum ContainerType as i8 {
 	chest_boat          = 34
 	decorated_pot       = 35
 	crafter             = 36
+	disc_press          = 38
+	virtual_container   = 39
 }
 
 pub fn (e ContainerType) encode(mut w serializer.Writer) {

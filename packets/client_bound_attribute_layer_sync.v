@@ -79,8 +79,8 @@ pub fn (t ClientBoundAttributeLayerSyncData) encode(mut w serializer.Writer) {
 		UpdateAttributeLayersData {
 			w.write_varuint32(0)
 			w.write_varuint32(u32(t.layers.len))
-			for e in t.layers {
-				e.encode(mut w)
+			for l in t.layers {
+				l.encode(mut w)
 			}
 		}
 		UpdateAttributeLayerSettingsData {
@@ -108,8 +108,8 @@ pub fn (t ClientBoundAttributeLayerSyncData) encode(mut w serializer.Writer) {
 }
 
 pub fn ClientBoundAttributeLayerSyncData.decode(mut r serializer.Reader) !ClientBoundAttributeLayerSyncData {
-	d := r.read_varuint32()!
-	match d {
+	kind := r.read_varuint32()!
+	match kind {
 		0 {
 			count := r.read_count()!
 			mut layers := []AttributeLayerData{cap: serializer.prealloc(count)}
@@ -149,7 +149,7 @@ pub fn ClientBoundAttributeLayerSyncData.decode(mut r serializer.Reader) !Client
 			}
 		}
 		else {
-			return error('invalid ClientBoundAttributeLayerSyncData ${d}')
+			return error('unknown attribute layer sync data type ${kind}')
 		}
 	}
 }
@@ -157,7 +157,6 @@ pub fn ClientBoundAttributeLayerSyncData.decode(mut r serializer.Reader) !Client
 pub struct AttributeLayerData {
 pub mut:
 	name       string
-	noise_name ?string
 	dimension  i32
 	settings   AttributeLayerSettings
 	attributes []EnvironmentAttributeData
@@ -165,27 +164,18 @@ pub mut:
 
 pub fn (t AttributeLayerData) encode(mut w serializer.Writer) {
 	w.write_string(t.name)
-	if v := t.noise_name {
-		w.bool(true)
-		w.write_string(v)
-	} else {
-		w.bool(false)
-	}
 	w.write_varint32(t.dimension)
 	t.settings.encode(mut w)
 	write_environment_attribute_list(mut w, t.attributes)
 }
 
 pub fn AttributeLayerData.decode(mut r serializer.Reader) !AttributeLayerData {
-	mut t := AttributeLayerData{}
-	t.name = r.read_string()!
-	if r.bool()! {
-		t.noise_name = r.read_string()!
+	return AttributeLayerData{
+		name:       r.read_string()!
+		dimension:  r.read_varint32()!
+		settings:   AttributeLayerSettings.decode(mut r)!
+		attributes: read_environment_attribute_list(mut r)!
 	}
-	t.dimension = r.read_varint32()!
-	t.settings = AttributeLayerSettings.decode(mut r)!
-	t.attributes = read_environment_attribute_list(mut r)!
-	return t
 }
 
 pub struct AttributeLayerSettings {
@@ -212,12 +202,255 @@ pub fn AttributeLayerSettings.decode(mut r serializer.Reader) !AttributeLayerSet
 	}
 }
 
-fn write_optional_i32(mut w serializer.Writer, value ?i32) {
-	if v := value {
-		w.bool(true)
-		w.le_i32(v)
-	} else {
-		w.bool(false)
+// EnvironmentAttributeData sets one environment attribute of a layer to a
+// constant or as a transition between two values.
+pub struct EnvironmentAttributeData {
+pub mut:
+	attribute_name string
+	payload        EnvironmentAttributePayload = AttributeConstant{}
+}
+
+pub fn (t EnvironmentAttributeData) encode(mut w serializer.Writer) {
+	w.write_string(t.attribute_name)
+	t.payload.encode(mut w)
+}
+
+pub fn EnvironmentAttributeData.decode(mut r serializer.Reader) !EnvironmentAttributeData {
+	return EnvironmentAttributeData{
+		attribute_name: r.read_string()!
+		payload:        EnvironmentAttributePayload.decode(mut r)!
+	}
+}
+
+pub struct AttributeConstant {
+pub mut:
+	value EnvironmentAttributeValue = AttributeDataBool{}
+}
+
+pub struct AttributeTransition {
+pub mut:
+	from     EnvironmentAttributeValue = AttributeDataBool{}
+	to       EnvironmentAttributeValue = AttributeDataBool{}
+	settings AttributeTransitionSettings
+}
+
+pub struct AttributeNoiseTransition {
+pub mut:
+	from     EnvironmentAttributeValue = AttributeDataBool{}
+	to       EnvironmentAttributeValue = AttributeDataBool{}
+	settings AttributeNoiseTransitionSettings
+}
+
+pub type EnvironmentAttributePayload = AttributeConstant
+	| AttributeNoiseTransition
+	| AttributeTransition
+
+pub fn (t EnvironmentAttributePayload) encode(mut w serializer.Writer) {
+	match t {
+		AttributeConstant {
+			w.write_varuint32(0)
+			t.value.encode(mut w)
+		}
+		AttributeTransition {
+			w.write_varuint32(1)
+			t.from.encode(mut w)
+			t.to.encode(mut w)
+			t.settings.encode(mut w)
+		}
+		AttributeNoiseTransition {
+			w.write_varuint32(2)
+			t.from.encode(mut w)
+			t.to.encode(mut w)
+			t.settings.encode(mut w)
+		}
+	}
+}
+
+pub fn EnvironmentAttributePayload.decode(mut r serializer.Reader) !EnvironmentAttributePayload {
+	kind := r.read_varuint32()!
+	match kind {
+		0 {
+			return AttributeConstant{
+				value: EnvironmentAttributeValue.decode(mut r)!
+			}
+		}
+		1 {
+			return AttributeTransition{
+				from:     EnvironmentAttributeValue.decode(mut r)!
+				to:       EnvironmentAttributeValue.decode(mut r)!
+				settings: AttributeTransitionSettings.decode(mut r)!
+			}
+		}
+		2 {
+			return AttributeNoiseTransition{
+				from:     EnvironmentAttributeValue.decode(mut r)!
+				to:       EnvironmentAttributeValue.decode(mut r)!
+				settings: AttributeNoiseTransitionSettings.decode(mut r)!
+			}
+		}
+		else {
+			return error('unknown environment attribute payload type ${kind}')
+		}
+	}
+}
+
+pub struct AttributeTransitionSettings {
+pub mut:
+	total_transition_ticks   u32
+	current_transition_ticks u32
+	easing                   i32
+	clock_name               string
+}
+
+pub fn (t AttributeTransitionSettings) encode(mut w serializer.Writer) {
+	w.write_varuint32(t.total_transition_ticks)
+	w.write_varuint32(t.current_transition_ticks)
+	w.write_varint32(t.easing)
+	w.write_string(t.clock_name)
+}
+
+pub fn AttributeTransitionSettings.decode(mut r serializer.Reader) !AttributeTransitionSettings {
+	return AttributeTransitionSettings{
+		total_transition_ticks:   r.read_varuint32()!
+		current_transition_ticks: r.read_varuint32()!
+		easing:                   r.read_varint32()!
+		clock_name:               r.read_string()!
+	}
+}
+
+pub struct AttributeNoiseTransitionSettings {
+pub mut:
+	total_transition_ticks   u32
+	current_transition_ticks u32
+	easing                   i32
+	clock_name               string
+	local_transition_ticks   u32
+	noise_name               string
+	noise_alignment          NoiseAlignment
+}
+
+pub fn (t AttributeNoiseTransitionSettings) encode(mut w serializer.Writer) {
+	w.write_varuint32(t.total_transition_ticks)
+	w.write_varuint32(t.current_transition_ticks)
+	w.write_varint32(t.easing)
+	w.write_string(t.clock_name)
+	w.write_varuint32(t.local_transition_ticks)
+	w.write_string(t.noise_name)
+	t.noise_alignment.encode(mut w)
+}
+
+pub fn AttributeNoiseTransitionSettings.decode(mut r serializer.Reader) !AttributeNoiseTransitionSettings {
+	return AttributeNoiseTransitionSettings{
+		total_transition_ticks:   r.read_varuint32()!
+		current_transition_ticks: r.read_varuint32()!
+		easing:                   r.read_varint32()!
+		clock_name:               r.read_string()!
+		local_transition_ticks:   r.read_varuint32()!
+		noise_name:               r.read_string()!
+		noise_alignment:          NoiseAlignment.decode(mut r)!
+	}
+}
+
+// The operations travel as their names such as override or alpha_blend.
+pub struct AttributeDataBool {
+pub mut:
+	value     bool
+	operation string
+}
+
+pub struct AttributeDataFloat {
+pub mut:
+	value          f32
+	operation      string
+	constraint_min ?f32
+	constraint_max ?f32
+}
+
+pub struct AttributeDataColor {
+pub mut:
+	value     [4]i32
+	operation string
+}
+
+pub struct AttributeDataString {
+pub mut:
+	value     string
+	operation string
+}
+
+pub type EnvironmentAttributeValue = AttributeDataBool
+	| AttributeDataColor
+	| AttributeDataFloat
+	| AttributeDataString
+
+pub fn (t EnvironmentAttributeValue) encode(mut w serializer.Writer) {
+	match t {
+		AttributeDataBool {
+			w.write_varuint32(0)
+			w.bool(t.value)
+			w.write_string(t.operation)
+		}
+		AttributeDataFloat {
+			w.write_varuint32(1)
+			w.le_f32(t.value)
+			w.write_string(t.operation)
+			write_optional_f32(mut w, t.constraint_min)
+			write_optional_f32(mut w, t.constraint_max)
+		}
+		AttributeDataColor {
+			w.write_varuint32(2)
+			for c in t.value {
+				w.le_i32(c)
+			}
+			w.write_string(t.operation)
+		}
+		AttributeDataString {
+			w.write_varuint32(3)
+			w.write_string(t.value)
+			w.write_string(t.operation)
+		}
+	}
+}
+
+pub fn EnvironmentAttributeValue.decode(mut r serializer.Reader) !EnvironmentAttributeValue {
+	kind := r.read_varuint32()!
+	match kind {
+		0 {
+			return AttributeDataBool{
+				value:     r.bool()!
+				operation: r.read_string()!
+			}
+		}
+		1 {
+			value := r.le_f32()!
+			operation := r.read_string()!
+			mut t := AttributeDataFloat{
+				value:     value
+				operation: operation
+			}
+			if r.bool()! {
+				t.constraint_min = r.le_f32()!
+			}
+			if r.bool()! {
+				t.constraint_max = r.le_f32()!
+			}
+			return t
+		}
+		2 {
+			return AttributeDataColor{
+				value:     [r.le_i32()!, r.le_i32()!, r.le_i32()!, r.le_i32()!]!
+				operation: r.read_string()!
+			}
+		}
+		3 {
+			return AttributeDataString{
+				value:     r.read_string()!
+				operation: r.read_string()!
+			}
+		}
+		else {
+			return error('unknown environment attribute value type ${kind}')
+		}
 	}
 }
 
@@ -228,62 +461,6 @@ fn write_optional_f32(mut w serializer.Writer, value ?f32) {
 	} else {
 		w.bool(false)
 	}
-}
-
-pub struct EnvironmentAttributeData {
-pub mut:
-	attribute_name           string
-	from_attribute           ?EnvironmentAttributeValue
-	attribute                EnvironmentAttributeValue = AttributeDataBool{}
-	to_attribute             ?EnvironmentAttributeValue
-	current_transition_ticks u32
-	total_transition_ticks   u32
-	easing                   string
-	local_transition_ticks   u32
-	noise_transition         bool
-	noise_alignment          NoiseAlignment
-}
-
-pub fn (t EnvironmentAttributeData) encode(mut w serializer.Writer) {
-	w.write_string(t.attribute_name)
-	if v := t.from_attribute {
-		w.bool(true)
-		v.encode(mut w)
-	} else {
-		w.bool(false)
-	}
-	t.attribute.encode(mut w)
-	if v := t.to_attribute {
-		w.bool(true)
-		v.encode(mut w)
-	} else {
-		w.bool(false)
-	}
-	w.le_u32(t.current_transition_ticks)
-	w.le_u32(t.total_transition_ticks)
-	w.write_string(t.easing)
-	w.le_u32(t.local_transition_ticks)
-	w.bool(t.noise_transition)
-	t.noise_alignment.encode(mut w)
-}
-
-pub fn EnvironmentAttributeData.decode(mut r serializer.Reader) !EnvironmentAttributeData {
-	mut t := EnvironmentAttributeData{}
-	t.attribute_name = r.read_string()!
-	if r.bool()! {
-		t.from_attribute = EnvironmentAttributeValue.decode(mut r)!
-	}
-	t.attribute = EnvironmentAttributeValue.decode(mut r)!
-	if r.bool()! {
-		t.to_attribute = EnvironmentAttributeValue.decode(mut r)!
-	}
-	t.current_transition_ticks = r.le_u32()!
-	t.total_transition_ticks = r.le_u32()!
-	t.easing = r.read_string()!
-	t.local_transition_ticks = r.le_u32()!
-	t.noise_transition = r.bool()!
-	t.noise_alignment = NoiseAlignment.decode(mut r)!
-	return t
 }
 
 pub enum NoiseAlignmentType as u8 {
@@ -313,101 +490,5 @@ pub fn NoiseAlignment.decode(mut r serializer.Reader) !NoiseAlignment {
 	return NoiseAlignment{
 		alignment_type: NoiseAlignmentType.decode(mut r)!
 		value:          r.read_varuint32()!
-	}
-}
-
-pub struct AttributeDataBool {
-pub mut:
-	value     bool
-	operation ?i32
-}
-
-pub struct AttributeDataFloat {
-pub mut:
-	value          f32
-	operation      ?i32
-	constraint_min ?f32
-	constraint_max ?f32
-}
-
-pub struct AttributeDataColor {
-pub mut:
-	value     i32
-	operation ?i32
-}
-
-pub type EnvironmentAttributeValue = AttributeDataBool | AttributeDataColor | AttributeDataFloat
-
-pub fn (t EnvironmentAttributeValue) encode(mut w serializer.Writer) {
-	match t {
-		AttributeDataBool {
-			w.write_varuint32(0)
-			w.bool(t.value)
-			write_optional_i32(mut w, t.operation)
-		}
-		AttributeDataFloat {
-			w.write_varuint32(1)
-			w.le_f32(t.value)
-			write_optional_i32(mut w, t.operation)
-			write_optional_f32(mut w, t.constraint_min)
-			write_optional_f32(mut w, t.constraint_max)
-		}
-		AttributeDataColor {
-			w.write_varuint32(2)
-			w.le_i32(t.value)
-			write_optional_i32(mut w, t.operation)
-		}
-	}
-}
-
-pub fn EnvironmentAttributeValue.decode(mut r serializer.Reader) !EnvironmentAttributeValue {
-	d := r.read_varuint32()!
-	match d {
-		0 {
-			value := r.bool()!
-			mut operation := ?i32(none)
-			if r.bool()! {
-				operation = r.le_i32()!
-			}
-			return AttributeDataBool{
-				value:     value
-				operation: operation
-			}
-		}
-		1 {
-			value := r.le_f32()!
-			mut operation := ?i32(none)
-			if r.bool()! {
-				operation = r.le_i32()!
-			}
-			mut constraint_min := ?f32(none)
-			if r.bool()! {
-				constraint_min = r.le_f32()!
-			}
-			mut constraint_max := ?f32(none)
-			if r.bool()! {
-				constraint_max = r.le_f32()!
-			}
-			return AttributeDataFloat{
-				value:          value
-				operation:      operation
-				constraint_min: constraint_min
-				constraint_max: constraint_max
-			}
-		}
-		2 {
-			value := r.le_i32()!
-			mut operation := ?i32(none)
-			if r.bool()! {
-				operation = r.le_i32()!
-			}
-			return AttributeDataColor{
-				value:     value
-				operation: operation
-			}
-		}
-		else {
-			return error('invalid EnvironmentAttributeValue ${d}')
-		}
 	}
 }

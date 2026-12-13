@@ -29,18 +29,19 @@ pub fn AttributeEntry.decode(mut r serializer.Reader) !AttributeEntry {
 
 pub struct AddActorPacket {
 pub mut:
-	target_actor_id   types.ActorUniqueID
-	target_runtime_id types.ActorRuntimeID
-	actor_type        string
-	position          [3]f32
-	velocity          [3]f32
-	rotation          [2]f32
-	y_head_rotation   f32
-	y_body_rotation   f32
-	attributes        []AttributeEntry
-	actor_data        []types.DataItem
-	synced_properties types.PropertySyncData
-	actor_links       []types.ActorLink
+	target_actor_id    types.ActorUniqueID
+	target_runtime_id  types.ActorRuntimeID
+	actor_type         string
+	position           [3]f32
+	velocity           [3]f32
+	rotation           [2]f32
+	y_head_rotation    f32
+	y_body_rotation    f32
+	attributes         []AttributeEntry
+	actor_data         []types.DataItem
+	synced_properties  types.PropertySyncData
+	actor_links        []types.ActorLink
+	passenger_of_block ?types.PassengerOfBlockArguments
 }
 
 pub fn (p &AddActorPacket) pid() u16 {
@@ -82,6 +83,12 @@ pub fn (p &AddActorPacket) encode_payload(mut w serializer.Writer) {
 	for e in p.actor_links {
 		e.encode(mut w)
 	}
+	if v := p.passenger_of_block {
+		w.bool(true)
+		v.encode(mut w)
+	} else {
+		w.bool(false)
+	}
 }
 
 pub fn (mut p AddActorPacket) decode_payload(mut r serializer.Reader) ! {
@@ -108,5 +115,8 @@ pub fn (mut p AddActorPacket) decode_payload(mut r serializer.Reader) ! {
 	p.actor_links = []types.ActorLink{cap: serializer.prealloc(link_count)}
 	for _ in 0 .. link_count {
 		p.actor_links << types.ActorLink.decode(mut r)!
+	}
+	if r.bool()! {
+		p.passenger_of_block = types.PassengerOfBlockArguments.decode(mut r)!
 	}
 }

@@ -212,6 +212,18 @@ pub enum MinecraftPacketIds as i32 {
 	player_toggle_crafter_slot_request_packet = 306
 	set_player_inventory_options              = 307
 	set_hud_packet                            = 308
+	clientbound_matchmaking_state             = 353
+	serverbound_matchmaking_cancel            = 356
+	serverbound_cursor_item_drag              = 358
+	clientbound_play_audio_content            = 359
+	serverbound_register_audio_content        = 360
+	chat                                      = 361
+	serverbound_request_online_music_playback = 362
+	clientbound_online_music_playback_response = 363
+	player_toggle_armor_visibility_request    = 364
+	clientbound_music_playback_failure        = 365
+	virtual_container_open                    = 366
+	virtual_container_close                   = 367
 }
 
 pub fn (e MinecraftPacketIds) encode(mut w serializer.Writer) {

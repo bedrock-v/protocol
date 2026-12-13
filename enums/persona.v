@@ -72,8 +72,9 @@ pub enum PersonaPieceType as i32 {
 	capes          = 25
 	classic_skin   = 26
 	emote          = 27
+	co_co          = 28
 
-	unsupported = 28
+	unsupported = 29
 }
 
 pub fn (e PersonaPieceType) encode(mut w serializer.Writer) {

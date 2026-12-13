@@ -41,6 +41,7 @@ pub enum PlayerActionType as i32 {
 	stop_flying                        = 35
 	client_ack_server_data             = 36
 	start_item_use                     = 37
+	swap_offhand                       = 38
 }
 
 pub fn (e PlayerActionType) encode(mut w serializer.Writer) {

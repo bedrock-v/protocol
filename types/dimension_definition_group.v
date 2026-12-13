@@ -10,6 +10,8 @@ pub mut:
 	dimension_type i32
 	pack_id        Uuid
 	default_biome  string
+	cloud_height   i32
+	render_clouds  bool
 }
 
 pub fn (t DimensionDefinition) encode(mut w serializer.Writer) {
@@ -19,6 +21,8 @@ pub fn (t DimensionDefinition) encode(mut w serializer.Writer) {
 	w.write_varint32(t.dimension_type)
 	t.pack_id.encode(mut w)
 	w.write_string(t.default_biome)
+	w.write_varint32(t.cloud_height)
+	w.bool(t.render_clouds)
 }
 
 pub fn DimensionDefinition.decode(mut r serializer.Reader) !DimensionDefinition {
@@ -29,6 +33,8 @@ pub fn DimensionDefinition.decode(mut r serializer.Reader) !DimensionDefinition 
 		dimension_type: r.read_varint32()!
 		pack_id:        Uuid.decode(mut r)!
 		default_biome:  r.read_string()!
+		cloud_height:   r.read_varint32()!
+		render_clouds:  r.bool()!
 	}
 }
 
