@@ -63,9 +63,7 @@ pub fn SubChunkDataEntry.decode(mut r serializer.Reader) !SubChunkDataEntry {
 	}
 	height_map_data_type := unsafe { HeightMapDataType(r.i8()!) }
 	has_height_map := r.bool()!
-	height_map_data_raw := if has_height_map { decode_height_map(mut r)! } else { [
-			272,
-		]i8{} }
+	height_map_data_raw := if has_height_map { decode_height_map(mut r)! } else { [272]i8{} }
 	render_height_map_data_type := unsafe { HeightMapDataType(r.i8()!) }
 	has_render_height_map := r.bool()!
 	render_height_map_data_raw := if has_render_height_map {
