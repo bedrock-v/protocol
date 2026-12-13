@@ -2,6 +2,7 @@ module packets
 
 import protocol.serializer
 import protocol.types
+import protocol.enums
 
 pub struct PackEntry {
 pub mut:
@@ -30,7 +31,7 @@ pub mut:
 	addon_list            []PackEntry
 	base_game_version     types.BaseGameVersion
 	experiments           types.Experiments
-	include_editor_packs  bool
+	editor_pack_types     enums.EditorPackType
 }
 
 pub fn (p &ResourcePackStackPacket) pid() u16 {
@@ -53,7 +54,7 @@ pub fn (p &ResourcePackStackPacket) encode_payload(mut w serializer.Writer) {
 	}
 	p.base_game_version.encode(mut w)
 	p.experiments.encode(mut w)
-	w.bool(p.include_editor_packs)
+	p.editor_pack_types.encode(mut w)
 }
 
 pub fn (mut p ResourcePackStackPacket) decode_payload(mut r serializer.Reader) ! {
@@ -65,5 +66,5 @@ pub fn (mut p ResourcePackStackPacket) decode_payload(mut r serializer.Reader) !
 	}
 	p.base_game_version = types.BaseGameVersion.decode(mut r)!
 	p.experiments = types.Experiments.decode(mut r)!
-	p.include_editor_packs = r.bool()!
+	p.editor_pack_types = enums.EditorPackType.decode(mut r)!
 }

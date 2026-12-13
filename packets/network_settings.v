@@ -10,6 +10,7 @@ pub mut:
 	client_throttle_enabled   bool
 	client_throttle_threshold i8
 	client_throttle_scalar    f32
+	sctp_recovery_profile     enums.SctpRecoveryProfile
 }
 
 pub fn (p &NetworkSettingsPacket) pid() u16 {
@@ -30,6 +31,7 @@ pub fn (p &NetworkSettingsPacket) encode_payload(mut w serializer.Writer) {
 	w.bool(p.client_throttle_enabled)
 	w.i8(p.client_throttle_threshold)
 	w.le_f32(p.client_throttle_scalar)
+	p.sctp_recovery_profile.encode(mut w)
 }
 
 pub fn (mut p NetworkSettingsPacket) decode_payload(mut r serializer.Reader) ! {
@@ -38,4 +40,5 @@ pub fn (mut p NetworkSettingsPacket) decode_payload(mut r serializer.Reader) ! {
 	p.client_throttle_enabled = r.bool()!
 	p.client_throttle_threshold = r.i8()!
 	p.client_throttle_scalar = r.le_f32()!
+	p.sctp_recovery_profile = enums.SctpRecoveryProfile.decode(mut r)!
 }

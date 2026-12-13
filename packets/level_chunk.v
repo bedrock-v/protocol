@@ -12,6 +12,7 @@ pub mut:
 	cache_enabled                  bool
 	cache_blobs                    []u64
 	serialized_chunk_data          []u8
+	is_client_biome_update         bool
 }
 
 pub fn (p &LevelChunkPacket) pid() u16 {
@@ -42,6 +43,7 @@ pub fn (p &LevelChunkPacket) encode_payload(mut w serializer.Writer) {
 		w.le_u64(b)
 	}
 	w.write_string_bytes(p.serialized_chunk_data)
+	w.bool(p.is_client_biome_update)
 }
 
 pub fn (mut p LevelChunkPacket) decode_payload(mut r serializer.Reader) ! {
@@ -60,4 +62,5 @@ pub fn (mut p LevelChunkPacket) decode_payload(mut r serializer.Reader) ! {
 		}
 	}
 	p.serialized_chunk_data = r.read_string_bytes()!
+	p.is_client_biome_update = r.bool()!
 }

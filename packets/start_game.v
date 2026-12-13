@@ -98,11 +98,29 @@ pub fn PresenceInfo.decode(mut r serializer.Reader) !PresenceInfo {
 	return t
 }
 
+// ManagedChatJoinInfo says whether the server routes chat through Mojang's
+// managed chat.
+pub struct ManagedChatJoinInfo {
+pub mut:
+	enabled bool
+}
+
+pub fn (t ManagedChatJoinInfo) encode(mut w serializer.Writer) {
+	w.bool(t.enabled)
+}
+
+pub fn ManagedChatJoinInfo.decode(mut r serializer.Reader) !ManagedChatJoinInfo {
+	return ManagedChatJoinInfo{
+		enabled: r.bool()!
+	}
+}
+
 pub struct ServerJoinInformation {
 pub mut:
 	gathering_join_info    ?GatheringJoinInfo
 	store_entry_point_info ?StoreEntryPointInfo
 	presence_info          ?PresenceInfo
+	managed_chat_join_info ?ManagedChatJoinInfo
 }
 
 pub fn (t ServerJoinInformation) encode(mut w serializer.Writer) {
@@ -124,6 +142,12 @@ pub fn (t ServerJoinInformation) encode(mut w serializer.Writer) {
 	} else {
 		w.bool(false)
 	}
+	if v := t.managed_chat_join_info {
+		w.bool(true)
+		v.encode(mut w)
+	} else {
+		w.bool(false)
+	}
 }
 
 pub fn ServerJoinInformation.decode(mut r serializer.Reader) !ServerJoinInformation {
@@ -136,6 +160,9 @@ pub fn ServerJoinInformation.decode(mut r serializer.Reader) !ServerJoinInformat
 	}
 	if r.bool()! {
 		t.presence_info = PresenceInfo.decode(mut r)!
+	}
+	if r.bool()! {
+		t.managed_chat_join_info = ManagedChatJoinInfo.decode(mut r)!
 	}
 	return t
 }

@@ -103,6 +103,7 @@ pub mut:
 	editor_world_type                            enums.EditorWorldType
 	is_created_in_editor                         bool
 	is_exported_from_editor                      bool
+	editor_level_migration_version               enums.EditorLevelMigrationVersion
 	day_cycle_stop_time                          i32
 	education_edition_offer                      enums.EducationEditionOffer
 	education_features_enabled                   bool
@@ -156,6 +157,7 @@ pub fn (t LevelSettings) encode(mut w serializer.Writer) {
 	t.editor_world_type.encode(mut w)
 	w.bool(t.is_created_in_editor)
 	w.bool(t.is_exported_from_editor)
+	t.editor_level_migration_version.encode(mut w)
 	w.write_varint32(t.day_cycle_stop_time)
 	t.education_edition_offer.encode(mut w)
 	w.bool(t.education_features_enabled)
@@ -215,6 +217,7 @@ pub fn LevelSettings.decode(mut r serializer.Reader) !LevelSettings {
 	t.editor_world_type = enums.EditorWorldType.decode(mut r)!
 	t.is_created_in_editor = r.bool()!
 	t.is_exported_from_editor = r.bool()!
+	t.editor_level_migration_version = enums.EditorLevelMigrationVersion.decode(mut r)!
 	t.day_cycle_stop_time = r.read_varint32()!
 	t.education_edition_offer = enums.EducationEditionOffer.decode(mut r)!
 	t.education_features_enabled = r.bool()!
