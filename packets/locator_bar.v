@@ -43,8 +43,8 @@ pub mut:
 	update_flag      u32
 	visible          ?bool
 	world_position   ?LocatorBarWaypointWorldPosition
-	texture_path     string
-	icon_size        [2]f32
+	texture_path     ?string
+	icon_size        ?[2]f32
 	color            ?i32
 	client_authority ?bool
 	entity_unique_id ?i64
@@ -64,9 +64,19 @@ pub fn (t LocatorBarWaypoint) encode(mut w serializer.Writer) {
 	} else {
 		w.bool(false)
 	}
-	w.write_string(t.texture_path)
-	w.le_f32(t.icon_size[0])
-	w.le_f32(t.icon_size[1])
+	if v := t.texture_path {
+		w.bool(true)
+		w.write_string(v)
+	} else {
+		w.bool(false)
+	}
+	if v := t.icon_size {
+		w.bool(true)
+		w.le_f32(v[0])
+		w.le_f32(v[1])
+	} else {
+		w.bool(false)
+	}
 	if v := t.color {
 		w.bool(true)
 		w.le_i32(v)
@@ -96,8 +106,12 @@ pub fn LocatorBarWaypoint.decode(mut r serializer.Reader) !LocatorBarWaypoint {
 	if r.bool()! {
 		t.world_position = LocatorBarWaypointWorldPosition.decode(mut r)!
 	}
-	t.texture_path = r.read_string()!
-	t.icon_size = [r.le_f32()!, r.le_f32()!]!
+	if r.bool()! {
+		t.texture_path = r.read_string()!
+	}
+	if r.bool()! {
+		t.icon_size = [r.le_f32()!, r.le_f32()!]!
+	}
 	if r.bool()! {
 		t.color = r.le_i32()!
 	}

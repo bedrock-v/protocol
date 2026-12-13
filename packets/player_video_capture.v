@@ -10,42 +10,32 @@ pub mut:
 	file_prefix string
 }
 
-pub struct PlayerVideoCaptureUnknown {}
-
-pub type PlayerVideoCapturePacketAction = PlayerVideoCaptureStart
-	| PlayerVideoCaptureStop
-	| PlayerVideoCaptureUnknown
+pub type PlayerVideoCapturePacketAction = PlayerVideoCaptureStart | PlayerVideoCaptureStop
 
 pub fn (t PlayerVideoCapturePacketAction) encode(mut w serializer.Writer) {
 	match t {
-		PlayerVideoCaptureStop {
-			w.i8(0)
-		}
 		PlayerVideoCaptureStart {
-			w.i8(1)
+			w.write_varuint32(0)
 			w.le_i32(t.frame_rate)
 			w.write_string(t.file_prefix)
 		}
-		PlayerVideoCaptureUnknown {
-			w.i8(2)
+		PlayerVideoCaptureStop {
+			w.write_varuint32(1)
 		}
 	}
 }
 
 pub fn PlayerVideoCapturePacketAction.decode(mut r serializer.Reader) !PlayerVideoCapturePacketAction {
-	d := r.i8()!
+	d := r.read_varuint32()!
 	match d {
 		0 {
-			return PlayerVideoCaptureStop{}
-		}
-		1 {
 			return PlayerVideoCaptureStart{
 				frame_rate:  r.le_i32()!
 				file_prefix: r.read_string()!
 			}
 		}
-		2 {
-			return PlayerVideoCaptureUnknown{}
+		1 {
+			return PlayerVideoCaptureStop{}
 		}
 		else {
 			return error('invalid PlayerVideoCapturePacketAction ${d}')
@@ -70,10 +60,14 @@ pub fn (p &PlayerVideoCapturePacket) can_be_sent_before_login() bool {
 	return false
 }
 
+// The payload holds the action twice; both copies are written the same, and decoding keeps the
+// second.
 pub fn (p &PlayerVideoCapturePacket) encode_payload(mut w serializer.Writer) {
+	p.action.encode(mut w)
 	p.action.encode(mut w)
 }
 
 pub fn (mut p PlayerVideoCapturePacket) decode_payload(mut r serializer.Reader) ! {
+	_ := PlayerVideoCapturePacketAction.decode(mut r)!
 	p.action = PlayerVideoCapturePacketAction.decode(mut r)!
 }

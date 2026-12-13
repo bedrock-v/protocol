@@ -6,8 +6,6 @@ import protocol.serializer
 const known_zero_value_failures = [
 	'AvailableActorIdentifiersPacket',
 	'BlockActorDataPacket',
-	'ClientBoundDebugRendererPacket',
-	'EditorNetworkPacket',
 	'JigsawStructureDataPacket',
 	'MovementPredictionSyncPacket',
 	'PositionTrackingDBServerBroadcastPacket',

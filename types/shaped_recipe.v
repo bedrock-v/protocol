@@ -14,7 +14,7 @@ pub mut:
 	priority              i32
 	assume_symmetry       bool
 	unlocking_requirement ?RecipeUnlockingRequirement
-	network_id            i32
+	network_id            u32
 }
 
 pub fn (t ShapedRecipe) encode(mut w serializer.Writer) {
@@ -39,7 +39,7 @@ pub fn (t ShapedRecipe) encode(mut w serializer.Writer) {
 	} else {
 		w.bool(false)
 	}
-	w.write_varint32(t.network_id)
+	w.write_varuint32(t.network_id)
 }
 
 pub fn ShapedRecipe.decode(mut r serializer.Reader) !ShapedRecipe {
@@ -68,6 +68,6 @@ pub fn ShapedRecipe.decode(mut r serializer.Reader) !ShapedRecipe {
 	if r.bool()! {
 		t.unlocking_requirement = RecipeUnlockingRequirement.decode(mut r)!
 	}
-	t.network_id = r.read_varint32()!
+	t.network_id = r.read_varuint32()!
 	return t
 }

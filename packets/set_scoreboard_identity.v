@@ -6,19 +6,27 @@ import protocol.types
 pub struct IdentityInfoEntry {
 pub mut:
 	scoreboard_id    types.ScoreboardId
-	player_unique_id i64
+	player_unique_id ?i64
 }
 
 pub fn (e IdentityInfoEntry) encode(mut w serializer.Writer) {
 	e.scoreboard_id.encode(mut w)
-	w.write_varint64(e.player_unique_id)
+	if id := e.player_unique_id {
+		w.bool(true)
+		w.write_varint64(id)
+	} else {
+		w.bool(false)
+	}
 }
 
 pub fn IdentityInfoEntry.decode(mut r serializer.Reader) !IdentityInfoEntry {
-	return IdentityInfoEntry{
-		scoreboard_id:    types.ScoreboardId.decode(mut r)!
-		player_unique_id: r.read_varint64()!
+	mut e := IdentityInfoEntry{
+		scoreboard_id: types.ScoreboardId.decode(mut r)!
 	}
+	if r.bool()! {
+		e.player_unique_id = r.read_varint64()!
+	}
+	return e
 }
 
 pub struct SetScoreboardIdentityUpdate {
@@ -54,14 +62,14 @@ pub fn (p &SetScoreboardIdentityPacket) encode_payload(mut w serializer.Writer) 
 	action := p.action
 	match action {
 		SetScoreboardIdentityUpdate {
-			w.i8(0)
+			w.u8(0)
 			w.write_varuint32(u32(action.entries.len))
 			for e in action.entries {
 				e.encode(mut w)
 			}
 		}
 		SetScoreboardIdentityRemove {
-			w.i8(1)
+			w.u8(1)
 			w.write_varuint32(u32(action.entries.len))
 			for e in action.entries {
 				e.encode(mut w)
@@ -71,7 +79,7 @@ pub fn (p &SetScoreboardIdentityPacket) encode_payload(mut w serializer.Writer) 
 }
 
 pub fn (mut p SetScoreboardIdentityPacket) decode_payload(mut r serializer.Reader) ! {
-	d := r.i8()!
+	d := r.u8()!
 	count := r.read_count()!
 	mut entries := []IdentityInfoEntry{cap: serializer.prealloc(count)}
 	for _ in 0 .. count {

@@ -8,12 +8,12 @@ pub mut:
 	debug_shape_type        ?DebugShapeType
 	position                ?[3]f32
 	scale                   ?f32
-	rotation                ?[2]f32
+	rotation                ?[3]f32
 	remaining_duration      ?f32
 	maximum_render_distance ?f32
 	color                   ?Color
 	dimension               ?i32
-	attached_to_entity_id   ?u64
+	attached_to_entity_id   ?i64
 	shape_data              DebugShapeData = DebugShapeLast{}
 }
 
@@ -43,6 +43,7 @@ pub fn (t DebugShape) encode(mut w serializer.Writer) {
 		w.bool(true)
 		w.le_f32(v[0])
 		w.le_f32(v[1])
+		w.le_f32(v[2])
 	} else {
 		w.bool(false)
 	}
@@ -72,7 +73,7 @@ pub fn (t DebugShape) encode(mut w serializer.Writer) {
 	}
 	if v := t.attached_to_entity_id {
 		w.bool(true)
-		w.write_varuint64(v)
+		w.write_varint64(v)
 	} else {
 		w.bool(false)
 	}
@@ -92,7 +93,7 @@ pub fn DebugShape.decode(mut r serializer.Reader) !DebugShape {
 		t.scale = r.le_f32()!
 	}
 	if r.bool()! {
-		t.rotation = [r.le_f32()!, r.le_f32()!]!
+		t.rotation = [r.le_f32()!, r.le_f32()!, r.le_f32()!]!
 	}
 	if r.bool()! {
 		t.remaining_duration = r.le_f32()!
@@ -107,7 +108,7 @@ pub fn DebugShape.decode(mut r serializer.Reader) !DebugShape {
 		t.dimension = r.read_varint32()!
 	}
 	if r.bool()! {
-		t.attached_to_entity_id = r.read_varuint64()!
+		t.attached_to_entity_id = r.read_varint64()!
 	}
 	t.shape_data = DebugShapeData.decode(mut r)!
 	return t
@@ -141,12 +142,12 @@ pub mut:
 	arrow_end_position  ?[3]f32
 	arrow_head_length   ?f32
 	arrow_head_radius   ?f32
-	arrow_head_segments ?i8
+	arrow_head_segments ?u8
 }
 
 pub struct DebugShapeText {
 pub mut:
-	text               ?string
+	text               string
 	use_rotation       bool
 	background_color   ?i32
 	line_gap_height    f32
@@ -157,17 +158,17 @@ pub mut:
 
 pub struct DebugShapeBox {
 pub mut:
-	box_bounds ?[3]f32
+	box_bounds [3]f32
 }
 
 pub struct DebugShapeLine {
 pub mut:
-	line_end_position ?[3]f32
+	line_end_position [3]f32
 }
 
 pub struct DebugShapeSphere {
 pub mut:
-	segments ?i8
+	segments u8
 }
 
 pub struct DebugShapeCylinder {
@@ -238,6 +239,15 @@ fn encode_opt_i8(mut w serializer.Writer, v ?i8) {
 	}
 }
 
+fn encode_opt_u8(mut w serializer.Writer, v ?u8) {
+	if x := v {
+		w.bool(true)
+		w.u8(x)
+	} else {
+		w.bool(false)
+	}
+}
+
 pub fn (t DebugShapeData) encode(mut w serializer.Writer) {
 	match t {
 		DebugShapeLast {
@@ -248,16 +258,11 @@ pub fn (t DebugShapeData) encode(mut w serializer.Writer) {
 			encode_opt_vec3(mut w, t.arrow_end_position)
 			encode_opt_f32(mut w, t.arrow_head_length)
 			encode_opt_f32(mut w, t.arrow_head_radius)
-			encode_opt_i8(mut w, t.arrow_head_segments)
+			encode_opt_u8(mut w, t.arrow_head_segments)
 		}
 		DebugShapeText {
 			w.write_varuint32(2)
-			if v := t.text {
-				w.bool(true)
-				w.write_string(v)
-			} else {
-				w.bool(false)
-			}
+			w.write_string(t.text)
 			w.bool(t.use_rotation)
 			if v := t.background_color {
 				w.bool(true)
@@ -272,15 +277,19 @@ pub fn (t DebugShapeData) encode(mut w serializer.Writer) {
 		}
 		DebugShapeBox {
 			w.write_varuint32(3)
-			encode_opt_vec3(mut w, t.box_bounds)
+			w.le_f32(t.box_bounds[0])
+			w.le_f32(t.box_bounds[1])
+			w.le_f32(t.box_bounds[2])
 		}
 		DebugShapeLine {
 			w.write_varuint32(4)
-			encode_opt_vec3(mut w, t.line_end_position)
+			w.le_f32(t.line_end_position[0])
+			w.le_f32(t.line_end_position[1])
+			w.le_f32(t.line_end_position[2])
 		}
 		DebugShapeSphere {
 			w.write_varuint32(5)
-			encode_opt_i8(mut w, t.segments)
+			w.u8(t.segments)
 		}
 		DebugShapeCylinder {
 			w.write_varuint32(6)
@@ -333,45 +342,37 @@ pub fn DebugShapeData.decode(mut r serializer.Reader) !DebugShapeData {
 				t.arrow_head_radius = r.le_f32()!
 			}
 			if r.bool()! {
-				t.arrow_head_segments = r.i8()!
+				t.arrow_head_segments = r.u8()!
 			}
 			return t
 		}
 		2 {
 			mut t := DebugShapeText{}
-			if r.bool()! {
-				t.text = r.read_string()!
-			}
+			t.text = r.read_string()!
 			t.use_rotation = r.bool()!
 			if r.bool()! {
 				t.background_color = r.le_i32()!
 			}
+			t.line_gap_height = r.le_f32()!
 			t.depth_test = r.bool()!
 			t.show_backface = r.bool()!
 			t.show_text_backface = r.bool()!
 			return t
 		}
 		3 {
-			mut t := DebugShapeBox{}
-			if r.bool()! {
-				t.box_bounds = [r.le_f32()!, r.le_f32()!, r.le_f32()!]!
+			return DebugShapeBox{
+				box_bounds: [r.le_f32()!, r.le_f32()!, r.le_f32()!]!
 			}
-			return t
 		}
 		4 {
-			mut t := DebugShapeLine{}
-			if r.bool()! {
-				t.line_end_position = [r.le_f32()!, r.le_f32()!,
-					r.le_f32()!]!
+			return DebugShapeLine{
+				line_end_position: [r.le_f32()!, r.le_f32()!, r.le_f32()!]!
 			}
-			return t
 		}
 		5 {
-			mut t := DebugShapeSphere{}
-			if r.bool()! {
-				t.segments = r.i8()!
+			return DebugShapeSphere{
+				segments: r.u8()!
 			}
-			return t
 		}
 		6 {
 			return DebugShapeCylinder{

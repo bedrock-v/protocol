@@ -3,6 +3,7 @@ module enums
 import protocol.serializer
 
 pub enum PlayerActionType as i32 {
+	unknown                            = -1
 	start_destroy_block                = 0
 	abort_destroy_block                = 1
 	stop_destroy_block                 = 2
@@ -42,6 +43,7 @@ pub enum PlayerActionType as i32 {
 	client_ack_server_data             = 36
 	start_item_use                     = 37
 	swap_offhand                       = 38
+	count                              = 39
 }
 
 pub fn (e PlayerActionType) encode(mut w serializer.Writer) {

@@ -5,7 +5,7 @@ import protocol.serializer
 pub struct CameraAimAssistPreset {
 pub mut:
 	identifier  ?string
-	target_mode ?i32
+	target_mode ?u8
 	angle       ?[2]f32
 	distance    ?f32
 }
@@ -19,7 +19,7 @@ pub fn (t CameraAimAssistPreset) encode(mut w serializer.Writer) {
 	}
 	if v := t.target_mode {
 		w.bool(true)
-		w.le_i32(v)
+		w.u8(v)
 	} else {
 		w.bool(false)
 	}
@@ -44,7 +44,7 @@ pub fn CameraAimAssistPreset.decode(mut r serializer.Reader) !CameraAimAssistPre
 		t.identifier = r.read_string()!
 	}
 	if r.bool()! {
-		t.target_mode = r.le_i32()!
+		t.target_mode = r.u8()!
 	}
 	if r.bool()! {
 		t.angle = [r.le_f32()!, r.le_f32()!]!
