@@ -24,7 +24,11 @@ pub fn (t NetworkItemStackDescriptorV2) encode(mut w serializer.Writer) {
 		w.bool(false)
 	}
 	w.write_varuint32(t.block_runtime_id)
-	w.write_item_extra_data_opts(t.user_data_buffer, t.blocking)
+	if t.id == 0 {
+		w.write_varuint32(0)
+	} else {
+		w.write_item_extra_data_opts(t.user_data_buffer, t.blocking)
+	}
 }
 
 pub fn NetworkItemStackDescriptorV2.decode(mut r serializer.Reader) !NetworkItemStackDescriptorV2 {

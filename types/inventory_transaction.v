@@ -88,6 +88,7 @@ pub mut:
 	target_runtime_id u64
 	action_type       enums.ItemUseOnActorInventoryTransactionType
 	slot              i32
+	hand_slot         HandSlot
 	item              NetworkItemStackDescriptor
 	from_position     [3]f32
 	click_position    [3]f32
@@ -97,6 +98,7 @@ pub fn (t UseItemOnEntityTransactionData) encode(mut w serializer.Writer) {
 	w.write_varuint64(t.target_runtime_id)
 	t.action_type.encode(mut w)
 	w.write_varint32(t.slot)
+	t.hand_slot.encode(mut w)
 	t.item.encode(mut w)
 	w.le_f32(t.from_position[0])
 	w.le_f32(t.from_position[1])
@@ -111,6 +113,7 @@ pub fn UseItemOnEntityTransactionData.decode(mut r serializer.Reader) !UseItemOn
 		target_runtime_id: r.read_varuint64()!
 		action_type:       enums.ItemUseOnActorInventoryTransactionType.decode(mut r)!
 		slot:              r.read_varint32()!
+		hand_slot:         HandSlot.decode(mut r)!
 		item:              NetworkItemStackDescriptor.decode(mut r)!
 		from_position:     [r.le_f32()!, r.le_f32()!, r.le_f32()!]!
 		click_position:    [r.le_f32()!, r.le_f32()!, r.le_f32()!]!
@@ -125,6 +128,7 @@ pub mut:
 	slot          i32
 	item          NetworkItemStackDescriptor
 	head_position [3]f32
+	hand_slot     HandSlot
 }
 
 pub fn (t ReleaseItemTransactionData) encode(mut w serializer.Writer) {
@@ -134,6 +138,7 @@ pub fn (t ReleaseItemTransactionData) encode(mut w serializer.Writer) {
 	w.le_f32(t.head_position[0])
 	w.le_f32(t.head_position[1])
 	w.le_f32(t.head_position[2])
+	t.hand_slot.encode(mut w)
 }
 
 pub fn ReleaseItemTransactionData.decode(mut r serializer.Reader) !ReleaseItemTransactionData {
@@ -142,6 +147,7 @@ pub fn ReleaseItemTransactionData.decode(mut r serializer.Reader) !ReleaseItemTr
 		slot:          r.read_varint32()!
 		item:          NetworkItemStackDescriptor.decode(mut r)!
 		head_position: [r.le_f32()!, r.le_f32()!, r.le_f32()!]!
+		hand_slot:     HandSlot.decode(mut r)!
 	}
 }
 

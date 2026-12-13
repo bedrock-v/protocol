@@ -107,7 +107,7 @@ pub mut:
 
 pub struct ItemStackActionCraftRepairAndDisenchant {
 pub mut:
-	recipe_network_id          u32
+	recipe_network_id          i32
 	number_of_requested_crafts i8
 	repair_cost                i32
 }
@@ -116,6 +116,12 @@ pub struct ItemStackActionCraftLoom {
 pub mut:
 	pattern_id                 string
 	number_of_requested_crafts i8
+}
+
+pub struct ItemStackActionCraftDiscPress {
+pub mut:
+	track_sound_event_id string
+	number_of_crafts     u8
 }
 
 pub struct ItemStackActionCraftNonImplemented {}
@@ -128,6 +134,7 @@ pub mut:
 
 pub type ItemStackRequestActionType = ItemStackActionConsume
 	| ItemStackActionCraftCreative
+	| ItemStackActionCraftDiscPress
 	| ItemStackActionCraftLoom
 	| ItemStackActionCraftNonImplemented
 	| ItemStackActionCraftRecipe
@@ -163,8 +170,9 @@ pub fn (t ItemStackRequestActionType) type_id() u32 {
 		ItemStackActionCraftRecipeOptional { u32(13) }
 		ItemStackActionCraftRepairAndDisenchant { u32(14) }
 		ItemStackActionCraftLoom { u32(15) }
-		ItemStackActionCraftNonImplemented { u32(16) }
-		ItemStackActionCraftResults { u32(17) }
+		ItemStackActionCraftDiscPress { u32(16) }
+		ItemStackActionCraftNonImplemented { u32(17) }
+		ItemStackActionCraftResults { u32(18) }
 	}
 }
 
@@ -186,8 +194,9 @@ pub fn (t ItemStackRequestActionType) legacy_type_id() u8 {
 		ItemStackActionCraftRecipeOptional { u8(15) }
 		ItemStackActionCraftRepairAndDisenchant { u8(16) }
 		ItemStackActionCraftLoom { u8(17) }
-		ItemStackActionCraftNonImplemented { u8(18) }
-		ItemStackActionCraftResults { u8(19) }
+		ItemStackActionCraftDiscPress { u8(18) }
+		ItemStackActionCraftNonImplemented { u8(19) }
+		ItemStackActionCraftResults { u8(20) }
 	}
 }
 
@@ -233,7 +242,7 @@ pub fn (t ItemStackRequestActionType) encode(mut w serializer.Writer) {
 		ItemStackActionScreenHudMineBlock {
 			w.write_varint32(t.hotbar_slot)
 			w.write_varint32(t.predicted_durability)
-			w.write_varint32(t.stack_network_id)
+			w.le_i32(t.stack_network_id)
 		}
 		ItemStackActionCraftRecipe {
 			w.write_varuint32(t.recipe_network_id)
@@ -256,13 +265,17 @@ pub fn (t ItemStackRequestActionType) encode(mut w serializer.Writer) {
 			w.le_i32(t.filtered_strings_index)
 		}
 		ItemStackActionCraftRepairAndDisenchant {
-			w.write_varuint32(t.recipe_network_id)
+			w.le_i32(t.recipe_network_id)
 			w.i8(t.number_of_requested_crafts)
 			w.write_varint32(t.repair_cost)
 		}
 		ItemStackActionCraftLoom {
 			w.write_string(t.pattern_id)
 			w.i8(t.number_of_requested_crafts)
+		}
+		ItemStackActionCraftDiscPress {
+			w.write_string(t.track_sound_event_id)
+			w.u8(t.number_of_crafts)
 		}
 		ItemStackActionCraftNonImplemented {}
 		ItemStackActionCraftResults {
@@ -336,7 +349,7 @@ pub fn ItemStackRequestActionType.decode(mut r serializer.Reader) !ItemStackRequ
 			return ItemStackActionScreenHudMineBlock{
 				hotbar_slot:          r.read_varint32()!
 				predicted_durability: r.read_varint32()!
-				stack_network_id:     r.read_varint32()!
+				stack_network_id:     r.le_i32()!
 			}
 		}
 		10 {
@@ -373,7 +386,7 @@ pub fn ItemStackRequestActionType.decode(mut r serializer.Reader) !ItemStackRequ
 		}
 		14 {
 			return ItemStackActionCraftRepairAndDisenchant{
-				recipe_network_id:          r.read_varuint32()!
+				recipe_network_id:          r.le_i32()!
 				number_of_requested_crafts: r.i8()!
 				repair_cost:                r.read_varint32()!
 			}
@@ -385,9 +398,15 @@ pub fn ItemStackRequestActionType.decode(mut r serializer.Reader) !ItemStackRequ
 			}
 		}
 		16 {
-			return ItemStackActionCraftNonImplemented{}
+			return ItemStackActionCraftDiscPress{
+				track_sound_event_id: r.read_string()!
+				number_of_crafts:     r.u8()!
+			}
 		}
 		17 {
+			return ItemStackActionCraftNonImplemented{}
+		}
+		18 {
 			count := r.read_count()!
 			mut items := []ItemStackRequestNetworkItemInstanceDescriptor{cap: serializer.prealloc(count)}
 			for _ in 0 .. count {
